@@ -156,7 +156,7 @@ export default function CoopPage(): ReactNode {
           ) : (
             <LotTable lots={lots.data} empty="No lots yet." />
           )}
-          <p className="text-xs text-ink/50">Open a lot to record deliveries, cancel it, or pay out farmers after the buyer pays.</p>
+          <p className="text-xs text-ink/70">Open a lot to record deliveries, cancel it, or pay out farmers after the buyer pays.</p>
         </div>
       </Card>
     </div>

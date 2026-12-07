@@ -22,7 +22,7 @@ export function LotTable({ lots, empty }: { lots: Lot[] | undefined; empty: stri
   if (lots.length === 0) return <EmptyState>{empty}</EmptyState>;
   return (
     <table className="w-full text-sm">
-      <thead className="text-left text-ink/50">
+      <thead className="text-left text-ink/70">
         <tr>
           <th className="py-1">Lot</th>
           <th>Crop</th>

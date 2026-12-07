@@ -9,7 +9,7 @@ export function Amount({ value, code = true }: { value: bigint | string | undefi
   return (
     <span className="tabular-nums">
       {fromUnits(v)}
-      {code && <span className="ml-1 text-ink/50">{TOKEN_CODE}</span>}
+      {code && <span className="ml-1 text-ink/70">{TOKEN_CODE}</span>}
     </span>
   );
 }
