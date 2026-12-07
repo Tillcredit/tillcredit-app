@@ -23,6 +23,8 @@ before sending the rest to the farmer's wallet.
 | **tillcredit-app** | Next.js app and `@tillcredit/sdk` (this repo) |
 | [tillcredit-indexer](https://github.com/Tillcredit/tillcredit-indexer) | Go event indexer and REST API |
 
+**Documentation:** [https://tillcredit.github.io/tillcredit-contracts/](https://tillcredit.github.io/tillcredit-contracts/)
+
 ## What's inside
 
 ```
