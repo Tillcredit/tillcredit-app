@@ -27,13 +27,15 @@ export default function FarmerPage(): ReactNode {
   const [dealer, setDealer] = useState("");
   const [amount, setAmount] = useState("");
   const [receipt, setReceipt] = useState("");
+  // Captured once per page view; expiry is a date-level check, so this does not need to tick.
+  const [now] = useState(() => Date.now());
   const dealerValid = StrKey.isValidEd25519PublicKey(dealer) || StrKey.isValidContract(dealer);
   const approved = useIsDealer(dealerValid ? dealer : null);
   const units = tryParse(() => toUnits(amount));
 
   const l = line.data;
   const sum = l ? creditSummary(l) : null;
-  const expired = l ? Number(l.expires_at) * 1000 < Date.now() : false;
+  const expired = l ? Number(l.expires_at) * 1000 < now : false;
 
   return (
     <div className="flex flex-col gap-6">
