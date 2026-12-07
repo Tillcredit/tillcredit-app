@@ -1,0 +1,187 @@
+"use client";
+
+import { applyBps, fromUnits, MAX_BATCH } from "@tillcredit/sdk";
+import { StrKey } from "@stellar/stellar-sdk";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState, type ReactNode } from "react";
+import { Address } from "@/components/Address";
+import { Amount } from "@/components/Amount";
+import { EmptyState, Notice } from "@/components/EmptyState";
+import { Field, tryParse } from "@/components/Field";
+import { StatusBadge } from "@/components/LotTable";
+import { Card, StatCard } from "@/components/StatCard";
+import { TxButton } from "@/components/TxButton";
+import { useAdmin, useDeliveries, useIndexer, useLevyBps, useLot } from "@/lib/hooks";
+import { tc } from "@/lib/sdk";
+import { useWallet } from "@/lib/wallet";
+
+function LotView(): ReactNode {
+  const params = useSearchParams();
+  const id = tryParse(() => BigInt(params.get("id") ?? ""));
+  const { address, signer } = useWallet();
+  const lot = useLot(id);
+  const deliveries = useDeliveries(id);
+  const admin = useAdmin();
+  const levy = useLevyBps();
+  const detail = useIndexer("lot", (i) => i.lot(id ?? 0n), [id?.toString()]);
+  const [farmer, setFarmer] = useState("");
+  const [kg, setKg] = useState("");
+  const kgN = tryParse(() => {
+    const v = BigInt(kg);
+    if (v <= 0n) throw new Error("kg");
+    return v;
+  });
+
+  if (id === null) return <EmptyState>No lot id in the address. Open a lot from the Cooperative page.</EmptyState>;
+  if (lot.isError) return <EmptyState>Lot #{id.toString()} was not found.</EmptyState>;
+  const l = lot.data;
+  if (!l) return <p className="text-ink/60">Loading…</p>;
+
+  const isAdmin = address !== null && admin.data === address;
+  const isBuyer = address === l.buyer;
+  const total = l.total_kg * l.price_per_kg;
+  const rows = deliveries.data ?? [];
+  const unpaid = l.status === "Paid" ? rows.length - l.cursor : 0;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold text-soil">
+          Lot #{l.id.toString()} · <span className="capitalize">{l.crop}</span>
+        </h1>
+        <StatusBadge status={l.status} />
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatCard label="Buyer">
+          <Address value={l.buyer} />
+        </StatCard>
+        <StatCard label="Price per kg">
+          <Amount value={l.price_per_kg} />
+        </StatCard>
+        <StatCard label="Delivered">{l.total_kg.toLocaleString()} kg</StatCard>
+        <StatCard label="Lot value">
+          <Amount value={total} />
+        </StatCard>
+      </div>
+
+      {l.status === "Open" && isBuyer && signer && rows.length > 0 && (
+        <Notice>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>
+              You are the buyer. Paying sends <Amount value={total} /> to the settlement contract.
+            </span>
+            <TxButton label="Pay lot" run={() => tc.settlement.payLot(signer, l.id)} />
+          </div>
+        </Notice>
+      )}
+      {l.status === "Paid" && signer && (
+        <Notice>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>
+              The buyer has paid. {unpaid} farmer{unpaid === 1 ? "" : "s"} still to pay, up to {MAX_BATCH} per transaction.
+              Anyone can run this.
+            </span>
+            <TxButton label="Pay next farmers" run={() => tc.settlement.distribute(signer, l.id)} />
+          </div>
+        </Notice>
+      )}
+
+      {l.status === "Open" && isAdmin && signer && (
+        <Card title="Record a delivery">
+          <div className="grid gap-2 md:grid-cols-3">
+            <div className="md:col-span-2">
+              <Field label="Farmer address" value={farmer} onChange={setFarmer} placeholder="G…" mono />
+            </div>
+            <Field label="Kilograms" value={kg} onChange={setKg} placeholder="900" />
+            <div className="flex gap-2 md:col-span-3">
+              <TxButton
+                label="Record delivery"
+                disabled={!(StrKey.isValidEd25519PublicKey(farmer) || StrKey.isValidContract(farmer)) || kgN === null}
+                run={() => tc.settlement.recordDelivery(signer, l.id, farmer, kgN ?? 0n)}
+                onDone={() => {
+                  setFarmer("");
+                  setKg("");
+                }}
+              />
+              <TxButton label="Cancel lot" run={() => tc.settlement.cancelLot(signer, l.id)} />
+            </div>
+          </div>
+        </Card>
+      )}
+
+      <Card title={`Deliveries (${rows.length})`}>
+        {rows.length === 0 ? (
+          <EmptyState>No deliveries recorded.</EmptyState>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="text-left text-ink/50">
+              <tr>
+                <th className="py-1">Farmer</th>
+                <th className="text-right">Kg</th>
+                <th className="text-right">Sale</th>
+                <th className="text-right">Levy</th>
+                <th className="text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-soil/10">
+              {rows.map((d, i) => {
+                const gross = d.kg * l.price_per_kg;
+                const paid = l.status === "Settled" || (l.status === "Paid" && i < l.cursor);
+                return (
+                  <tr key={d.farmer}>
+                    <td className="py-2">
+                      <Address value={d.farmer} />
+                    </td>
+                    <td className="text-right tabular-nums">{d.kg.toLocaleString()}</td>
+                    <td className="text-right">
+                      <Amount value={gross} code={false} />
+                    </td>
+                    <td className="text-right">{levy.data !== undefined ? fromUnits(applyBps(gross, levy.data)) : "—"}</td>
+                    <td className="text-right">{paid ? "paid" : l.status === "Cancelled" ? "—" : "waiting"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </Card>
+
+      {detail.data && detail.data.payouts.length > 0 && (
+        <Card title="Payouts">
+          <table className="w-full text-sm">
+            <thead className="text-left text-ink/50">
+              <tr>
+                <th className="py-1">Farmer</th>
+                <th className="text-right">Sale</th>
+                <th className="text-right">Levy</th>
+                <th className="text-right">Repaid to pool</th>
+                <th className="text-right">Paid to farmer</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-soil/10">
+              {detail.data.payouts.map((p) => (
+                <tr key={p.event_id}>
+                  <td className="py-2">
+                    <Address value={p.farmer} />
+                  </td>
+                  <td className="text-right"><Amount value={p.gross} code={false} /></td>
+                  <td className="text-right"><Amount value={p.levy} code={false} /></td>
+                  <td className="text-right"><Amount value={p.repaid} code={false} /></td>
+                  <td className="text-right font-medium"><Amount value={p.paid} code={false} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+export default function LotPage(): ReactNode {
+  return (
+    <Suspense fallback={<p className="text-ink/60">Loading…</p>}>
+      <LotView />
+    </Suspense>
+  );
+}
