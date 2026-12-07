@@ -16,6 +16,8 @@ const schema = z.object({
   // Empty means "no indexer": pages fall back to on-chain reads only.
   NEXT_PUBLIC_INDEXER_URL: z.union([z.literal(""), z.url()]).transform((u) => u.replace(/\/$/, "")),
   NEXT_PUBLIC_EXPLORER_URL: z.url(),
+  // Approved dealer used in the testnet walkthrough. Optional.
+  NEXT_PUBLIC_DEMO_DEALER: z.union([z.literal(""), account]),
 });
 
 // Each variable is referenced by its full name so Next can inline it at build time.
@@ -31,6 +33,7 @@ const parsed = schema.safeParse({
   NEXT_PUBLIC_READONLY_SOURCE: process.env.NEXT_PUBLIC_READONLY_SOURCE,
   NEXT_PUBLIC_INDEXER_URL: process.env.NEXT_PUBLIC_INDEXER_URL ?? "",
   NEXT_PUBLIC_EXPLORER_URL: process.env.NEXT_PUBLIC_EXPLORER_URL,
+  NEXT_PUBLIC_DEMO_DEALER: process.env.NEXT_PUBLIC_DEMO_DEALER ?? "",
 });
 
 if (!parsed.success) {
