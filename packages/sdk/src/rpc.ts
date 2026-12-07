@@ -7,8 +7,8 @@ import {
   scValToNative,
   type xdr,
 } from "@stellar/stellar-sdk";
-import type { NetworkConfig } from "./config.js";
-import { decodeContractError, type ContractName } from "./errors.js";
+import type { NetworkConfig } from "./config";
+import { decodeContractError, type ContractName } from "./errors";
 
 /** Anything that can sign a transaction envelope: Freighter, a passkey kit, a test keypair. */
 export interface Signer {

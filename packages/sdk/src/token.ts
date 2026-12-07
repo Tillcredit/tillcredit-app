@@ -1,7 +1,7 @@
 import { Asset, BASE_FEE, Keypair, Operation, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
-import type { NetworkConfig } from "./config.js";
-import { read, server, submit, type Signer, type TxResult } from "./rpc.js";
-import { addr } from "./scval.js";
+import type { NetworkConfig } from "./config";
+import { read, server, submit, type Signer, type TxResult } from "./rpc";
+import { addr } from "./scval";
 
 export function tokenAsset(cfg: NetworkConfig): Asset {
   const [code, issuer] = cfg.tokenAsset.split(":");

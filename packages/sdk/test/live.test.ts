@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { TESTNET } from "../src/config.js";
-import { CreditPoolClient } from "../src/pool.js";
-import { InputVoucherClient } from "../src/voucher.js";
-import { HarvestSettlementClient } from "../src/settlement.js";
+import { TESTNET } from "../src/config";
+import { CreditPoolClient } from "../src/pool";
+import { InputVoucherClient } from "../src/voucher";
+import { HarvestSettlementClient } from "../src/settlement";
 
 // Read-only checks against the public testnet deployment. Run with TILLCREDIT_LIVE=1.
 const live = process.env.TILLCREDIT_LIVE === "1";

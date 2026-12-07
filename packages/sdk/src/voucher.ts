@@ -1,8 +1,8 @@
 import type { xdr } from "@stellar/stellar-sdk";
-import type { NetworkConfig } from "./config.js";
-import { read, write, type Signer, type TxResult } from "./rpc.js";
-import { addr, bytes32, i128, u32, u64 } from "./scval.js";
-import type { CreditLine } from "./types.js";
+import type { NetworkConfig } from "./config";
+import { read, write, type Signer, type TxResult } from "./rpc";
+import { addr, bytes32, i128, u32, u64 } from "./scval";
+import type { CreditLine } from "./types";
 
 /** Client for the input-voucher contract: dealers, credit lines, redemptions. */
 export class InputVoucherClient {

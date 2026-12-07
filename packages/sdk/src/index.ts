@@ -1,20 +1,20 @@
-export * from "./config.js";
-export * from "./units.js";
-export * from "./scval.js";
-export * from "./errors.js";
-export * from "./rpc.js";
-export * from "./types.js";
-export * from "./pool.js";
-export * from "./voucher.js";
-export * from "./settlement.js";
-export * from "./token.js";
-export * from "./indexer.js";
+export * from "./config";
+export * from "./units";
+export * from "./scval";
+export * from "./errors";
+export * from "./rpc";
+export * from "./types";
+export * from "./pool";
+export * from "./voucher";
+export * from "./settlement";
+export * from "./token";
+export * from "./indexer";
 
-import type { NetworkConfig } from "./config.js";
-import { IndexerClient } from "./indexer.js";
-import { CreditPoolClient } from "./pool.js";
-import { HarvestSettlementClient } from "./settlement.js";
-import { InputVoucherClient } from "./voucher.js";
+import type { NetworkConfig } from "./config";
+import { IndexerClient } from "./indexer";
+import { CreditPoolClient } from "./pool";
+import { HarvestSettlementClient } from "./settlement";
+import { InputVoucherClient } from "./voucher";
 
 /** One object holding every client for a deployment. */
 export class TillCredit {

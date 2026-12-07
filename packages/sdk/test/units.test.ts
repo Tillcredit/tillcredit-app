@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyBps, bpsToPercent, fromUnits, toUnits } from "../src/units.js";
+import { applyBps, bpsToPercent, fromUnits, toUnits } from "../src/units";
 
 describe("toUnits", () => {
   it("parses whole and fractional amounts", () => {

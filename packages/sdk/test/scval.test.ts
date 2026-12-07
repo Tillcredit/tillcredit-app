@@ -7,7 +7,7 @@ import {
   type xdr,
 } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { addr, bytes32, i128, invoiceHash, sym, u32, u64 } from "../src/scval.js";
+import { addr, bytes32, i128, invoiceHash, sym, u32, u64 } from "../src/scval";
 
 const G = "GDG5MYHEHIRESWTR7L2QOL2ZH3KA2CB2PWAZGA3ZNN67SLN2JIRUKRSR";
 const C = "CDVDQHT64F23WSYKJI5S5OAB23OF2N4DPMY4XR6ILZXZDNRLPETGXOLC";

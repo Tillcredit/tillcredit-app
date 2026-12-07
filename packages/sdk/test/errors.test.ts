@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONTRACT_ERRORS, decodeContractError } from "../src/errors.js";
+import { CONTRACT_ERRORS, decodeContractError } from "../src/errors";
 
 describe("decodeContractError", () => {
   it("maps a contract error code to its message", () => {

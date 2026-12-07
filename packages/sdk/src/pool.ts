@@ -1,8 +1,8 @@
-import type { NetworkConfig } from "./config.js";
-import { read, write, type Signer, type TxResult } from "./rpc.js";
-import { addr, i128 } from "./scval.js";
-import type { PoolStats } from "./types.js";
-import { UNIT } from "./units.js";
+import type { NetworkConfig } from "./config";
+import { read, write, type Signer, type TxResult } from "./rpc";
+import { addr, i128 } from "./scval";
+import type { PoolStats } from "./types";
+import { UNIT } from "./units";
 
 /** Client for the credit-pool contract: funder deposits, withdrawals and pool totals. */
 export class CreditPoolClient {

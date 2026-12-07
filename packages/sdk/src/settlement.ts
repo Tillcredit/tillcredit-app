@@ -1,8 +1,8 @@
 import type { xdr } from "@stellar/stellar-sdk";
-import type { NetworkConfig } from "./config.js";
-import { read, write, type Signer, type TxResult } from "./rpc.js";
-import { addr, i128, sym, u32, u64 } from "./scval.js";
-import { normalizeLot, type Delivery, type Lot, type RawLot } from "./types.js";
+import type { NetworkConfig } from "./config";
+import { read, write, type Signer, type TxResult } from "./rpc";
+import { addr, i128, sym, u32, u64 } from "./scval";
+import { normalizeLot, type Delivery, type Lot, type RawLot } from "./types";
 
 /** Farmers paid per `distribute` call; matches MAX_BATCH in the contract. */
 export const MAX_BATCH = 10;
