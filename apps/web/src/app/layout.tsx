@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Header } from "@/components/Header";
+import { Providers } from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,7 +13,18 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }): ReactNode {
   return (
     <html lang="en">
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased">
+        <Providers>
+          <Header />
+          <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
+          <footer className="mx-auto max-w-5xl px-4 pb-10 pt-4 text-sm text-ink/60">
+            Testnet only. Contracts are unaudited. TUSDC is a test token with no value.{" "}
+            <a className="underline" href="https://github.com/Tillcredit">
+              Source on GitHub
+            </a>
+          </footer>
+        </Providers>
+      </body>
     </html>
   );
 }
