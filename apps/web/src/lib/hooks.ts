@@ -1,0 +1,164 @@
+"use client";
+
+import {
+  balanceOf,
+  hasTrustline,
+  type CreditLine,
+  type Delivery,
+  type IndexedLot,
+  type Lot,
+  type PoolStats,
+  type TxResult,
+} from "@tillcredit/sdk";
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { config, tc } from "./sdk";
+
+export const keys = {
+  pool: ["pool", "stats"] as const,
+  shares: (a: string) => ["pool", "shares", a] as const,
+  balance: (a: string) => ["token", "balance", a] as const,
+  trustline: (a: string) => ["token", "trustline", a] as const,
+  credit: (a: string) => ["voucher", "credit", a] as const,
+  dealer: (a: string) => ["voucher", "dealer", a] as const,
+  admin: ["voucher", "admin"] as const,
+  levy: ["settlement", "levy"] as const,
+  lots: ["settlement", "lots"] as const,
+  lot: (id: string) => ["settlement", "lot", id] as const,
+  deliveries: (id: string) => ["settlement", "deliveries", id] as const,
+  idx: ["indexer"] as const,
+};
+
+const enabled = (a: string | null | undefined): a is string => typeof a === "string" && a.length > 0;
+
+export function usePoolStats(): UseQueryResult<PoolStats> {
+  return useQuery({ queryKey: keys.pool, queryFn: () => tc.pool.stats(), refetchInterval: 15_000 });
+}
+
+export function useShares(address: string | null): UseQueryResult<bigint> {
+  return useQuery({
+    queryKey: keys.shares(address ?? ""),
+    queryFn: () => tc.pool.sharesOf(address ?? ""),
+    enabled: enabled(address),
+  });
+}
+
+export function useBalance(address: string | null): UseQueryResult<bigint> {
+  return useQuery({
+    queryKey: keys.balance(address ?? ""),
+    queryFn: () => balanceOf(config, address ?? ""),
+    enabled: enabled(address),
+  });
+}
+
+export function useTrustline(address: string | null): UseQueryResult<boolean> {
+  return useQuery({
+    queryKey: keys.trustline(address ?? ""),
+    queryFn: () => hasTrustline(config, address ?? ""),
+    enabled: enabled(address),
+  });
+}
+
+export function useCreditLine(address: string | null): UseQueryResult<CreditLine | null> {
+  return useQuery({
+    queryKey: keys.credit(address ?? ""),
+    queryFn: () => tc.voucher.creditLine(address ?? ""),
+    enabled: enabled(address),
+  });
+}
+
+export function useIsDealer(address: string | null): UseQueryResult<boolean> {
+  return useQuery({
+    queryKey: keys.dealer(address ?? ""),
+    queryFn: () => tc.voucher.isDealer(address ?? ""),
+    enabled: enabled(address),
+  });
+}
+
+export function useAdmin(): UseQueryResult<string> {
+  return useQuery({ queryKey: keys.admin, queryFn: () => tc.voucher.admin(), staleTime: Infinity });
+}
+
+export function useLevyBps(): UseQueryResult<number> {
+  return useQuery({ queryKey: keys.levy, queryFn: () => tc.settlement.levyBps() });
+}
+
+/** All lots. Uses the indexer when present, otherwise reads lots 1..n from the chain. */
+export function useLots(): UseQueryResult<Lot[]> {
+  return useQuery({
+    queryKey: keys.lots,
+    queryFn: async () => {
+      if (tc.indexer) {
+        try {
+          return (await tc.indexer.lots()).map(fromIndexed);
+        } catch {
+          // fall through to chain reads
+        }
+      }
+      return tc.settlement.lotsFromChain(50);
+    },
+    refetchInterval: 20_000,
+  });
+}
+
+export function useLot(id: bigint | null): UseQueryResult<Lot> {
+  return useQuery({
+    queryKey: keys.lot(id?.toString() ?? ""),
+    queryFn: () => tc.settlement.lot(id ?? 0n),
+    enabled: id !== null,
+  });
+}
+
+export function useDeliveries(id: bigint | null): UseQueryResult<Delivery[]> {
+  return useQuery({
+    queryKey: keys.deliveries(id?.toString() ?? ""),
+    queryFn: () => tc.settlement.deliveries(id ?? 0n),
+    enabled: id !== null,
+  });
+}
+
+/** Indexer-only data. Resolves to null when there is no indexer or it is unreachable. */
+export function useIndexer<T>(
+  name: string,
+  fn: (idx: NonNullable<typeof tc.indexer>) => Promise<T>,
+  deps: readonly unknown[] = [],
+): UseQueryResult<T | null> {
+  return useQuery({
+    queryKey: [...keys.idx, name, ...deps],
+    queryFn: async () => {
+      if (!tc.indexer) return null;
+      try {
+        return await fn(tc.indexer);
+      } catch {
+        return null;
+      }
+    },
+    refetchInterval: 20_000,
+  });
+}
+
+/** Run a contract write and refresh everything it may have changed. */
+export function useTx<A extends unknown[], T>(
+  run: (...args: A) => Promise<TxResult<T>>,
+): ReturnType<typeof useMutation<TxResult<T>, Error, A>> {
+  const qc = useQueryClient();
+  return useMutation<TxResult<T>, Error, A>({
+    mutationFn: (args: A) => run(...args),
+    onSuccess: async () => {
+      await qc.invalidateQueries();
+    },
+  });
+}
+
+function fromIndexed(l: IndexedLot): Lot {
+  const status = (l.status.charAt(0).toUpperCase() + l.status.slice(1)) as Lot["status"];
+  return {
+    id: BigInt(l.id),
+    buyer: l.buyer,
+    crop: l.crop,
+    price_per_kg: BigInt(l.price_per_kg),
+    total_kg: BigInt(l.total_kg),
+    status,
+    cursor: 0,
+    levy_total: BigInt(l.levy_total),
+  };
+}
