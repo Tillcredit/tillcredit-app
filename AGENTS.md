@@ -31,7 +31,7 @@ must still work (with less history) when the indexer is down.
 |---|---|
 | Node | 24.x |
 | pnpm | 12.x (workspaces) |
-| TypeScript | 7.0.2, `strict: true`, `noUncheckedIndexedAccess: true` |
+| TypeScript | 6.0.3, `strict: true`, `noUncheckedIndexedAccess: true` (7.x is blocked: typescript-eslint peer range is `<6.1.0`) |
 | next | 16.5.1 (App Router, `output: "export"`) |
 | react / react-dom | 19.3.1 |
 | @stellar/stellar-sdk | 17.5.0 |
