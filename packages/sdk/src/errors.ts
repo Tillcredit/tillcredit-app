@@ -1,0 +1,65 @@
+export type ContractName = "creditPool" | "inputVoucher" | "harvestSettlement";
+
+/** Error codes, in the same order as each contract's `#[contracterror]` enum. */
+export const CONTRACT_ERRORS: Record<ContractName, Record<number, string>> = {
+  creditPool: {
+    1: "The voucher contract is already connected to this pool.",
+    2: "The pool is not connected to a voucher contract yet.",
+    3: "Amount must be greater than zero.",
+    4: "You are trying to withdraw more shares than you own.",
+    5: "The pool does not have enough free funds right now. Some money is lent out until harvest.",
+    6: "This deposit is too small to mint any shares.",
+    7: "Repayment is larger than the amount lent out.",
+  },
+  inputVoucher: {
+    1: "The settlement contract is already connected.",
+    2: "The settlement contract is not connected yet.",
+    3: "Amount must be greater than zero.",
+    4: "This dealer is not approved by the cooperative.",
+    5: "This farmer has no credit line.",
+    6: "This credit line has expired.",
+    7: "This purchase is more than the credit left on the line.",
+    8: "The farmer still owes on the previous season.",
+    9: "Repayment is larger than the farmer's debt.",
+    10: "Interest rate is above the 50% cap.",
+    11: "Expiry date must be in the future.",
+  },
+  harvestSettlement: {
+    1: "Amount must be greater than zero.",
+    2: "Lot not found.",
+    3: "This lot is no longer open.",
+    4: "This lot has no deliveries.",
+    5: "This lot already has the maximum of 200 farmers.",
+    6: "Levy is above the 20% cap.",
+    7: "This lot has not been paid by the buyer yet.",
+  },
+};
+
+export class ContractError extends Error {
+  constructor(
+    public readonly contract: ContractName | undefined,
+    public readonly code: number | undefined,
+    message: string,
+    public readonly raw: string,
+  ) {
+    super(message);
+    this.name = "ContractError";
+  }
+}
+
+/**
+ * Turn a simulation error string into a readable error. Soroban reports contract errors as
+ * `Error(Contract, #N)`.
+ */
+export function decodeContractError(raw: string, contract?: ContractName): ContractError {
+  const m = /Error\(Contract, #(\d+)\)/.exec(raw);
+  if (!m?.[1]) return new ContractError(contract, undefined, shorten(raw), raw);
+  const code = Number(m[1]);
+  const known = contract ? CONTRACT_ERRORS[contract][code] : undefined;
+  return new ContractError(contract, code, known ?? `Contract error #${code}`, raw);
+}
+
+function shorten(raw: string): string {
+  const first = raw.split("\n")[0] ?? raw;
+  return first.length > 200 ? `${first.slice(0, 200)}…` : first;
+}
