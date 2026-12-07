@@ -17,7 +17,7 @@ export default function RootLayout({ children }: { children: ReactNode }): React
         <Providers>
           <Header />
           <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
-          <footer className="mx-auto max-w-5xl px-4 pb-10 pt-4 text-sm text-ink/60">
+          <footer className="mx-auto max-w-5xl px-4 pb-10 pt-4 text-sm text-ink/70">
             Testnet only. Contracts are unaudited. TUSDC is a test token with no value.{" "}
             <a className="underline" href="https://github.com/Tillcredit">
               Source on GitHub
