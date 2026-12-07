@@ -32,7 +32,7 @@ must still work (with less history) when the indexer is down.
 | Node | 24.x |
 | pnpm | 12.x (workspaces) |
 | TypeScript | 6.0.3, `strict: true`, `noUncheckedIndexedAccess: true` (7.x is blocked: typescript-eslint peer range is `<6.1.0`) |
-| next | 16.5.1 (App Router, `output: "export"`) |
+| next | 16.5.0 (App Router, `output: "export"`; 16.5.1 is inside pnpm's 24h minimumReleaseAge) |
 | react / react-dom | 19.3.1 |
 | @stellar/stellar-sdk | 17.5.0 |
 | @stellar/freighter-api | 6.0.1 |
@@ -40,7 +40,7 @@ must still work (with less history) when the indexer is down.
 | tailwindcss / @tailwindcss/postcss | 4.3.5 |
 | zod | 4.6.7 |
 | vitest | 5.1.2 |
-| eslint / eslint-config-next | 10.16.0 / 16.5.1 |
+| eslint / eslint-config-next | 10.16.0 / 16.5.0 |
 
 The site is a static export so it can be served from GitHub Pages or Vercel without a
 server. No API routes, no server actions, no dynamic route segments. Use query strings
