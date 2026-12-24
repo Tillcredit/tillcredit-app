@@ -60,9 +60,20 @@ export class HarvestSettlementClient {
   cancelLot(admin: Signer, lotId: bigint): Promise<TxResult<void>> {
     return this.w(admin, "cancel_lot", [u64(lotId)]);
   }
-  /** Buyer pays the whole lot. Returns the amount paid. */
-  payLot(buyer: Signer, lotId: bigint): Promise<TxResult<bigint>> {
-    return this.w(buyer, "pay_lot", [u64(lotId)]);
+  /**
+   * Buyer pays the whole lot. Pass the total the buyer was shown: if the lot changed since,
+   * the contract refuses instead of charging a different amount. Returns the amount paid.
+   */
+  payLot(buyer: Signer, lotId: bigint, expectedTotal: bigint): Promise<TxResult<bigint>> {
+    return this.w(buyer, "pay_lot", [u64(lotId), i128(expectedTotal)]);
+  }
+  /** Money held for an account whose payout could not be delivered. */
+  held(account: string): Promise<bigint> {
+    return this.r("held", [addr(account)]);
+  }
+  /** Deliver held money. Anyone may sign; it can only go to `account`. */
+  claim(signer: Signer, account: string): Promise<TxResult<bigint>> {
+    return this.w(signer, "claim", [addr(account)]);
   }
   /** Anyone pays out the next batch of farmers. Returns how many are still unpaid. */
   distribute(signer: Signer, lotId: bigint, max = MAX_BATCH): Promise<TxResult<number>> {

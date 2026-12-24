@@ -10,6 +10,8 @@ export const CONTRACT_ERRORS: Record<ContractName, Record<number, string>> = {
     5: "The pool does not have enough free funds right now. Some money is lent out until harvest.",
     6: "This deposit is too small to mint any shares.",
     7: "Repayment is larger than the amount lent out.",
+    8: "The repayment has not arrived in the pool.",
+    9: "The pool lost all its funds and cannot take deposits.",
   },
   inputVoucher: {
     1: "The settlement contract is already connected.",
@@ -32,7 +34,17 @@ export const CONTRACT_ERRORS: Record<ContractName, Record<number, string>> = {
     5: "This lot already has the maximum of 200 farmers.",
     6: "Levy is above the 20% cap.",
     7: "This lot has not been paid by the buyer yet.",
+    8: "The lot total changed since you opened this page. Check the new total before you pay.",
+    9: "There is no money waiting for this account.",
   },
+};
+
+/** Codes 100 and up come from the admin controls that all three contracts share. */
+export const GOVERNANCE_ERRORS: Record<number, string> = {
+  100: "The cooperative has paused this action. Withdrawals, repayments and payouts still work.",
+  101: "No admin transfer is waiting to be accepted.",
+  102: "No upgrade is scheduled.",
+  103: "The upgrade notice period has not ended yet.",
 };
 
 export class ContractError extends Error {
@@ -55,7 +67,7 @@ export function decodeContractError(raw: string, contract?: ContractName): Contr
   const m = /Error\(Contract, #(\d+)\)/.exec(raw);
   if (!m?.[1]) return new ContractError(contract, undefined, shorten(raw), raw);
   const code = Number(m[1]);
-  const known = contract ? CONTRACT_ERRORS[contract][code] : undefined;
+  const known = GOVERNANCE_ERRORS[code] ?? (contract ? CONTRACT_ERRORS[contract][code] : undefined);
   return new ContractError(contract, code, known ?? `Contract error #${code}`, raw);
 }
 

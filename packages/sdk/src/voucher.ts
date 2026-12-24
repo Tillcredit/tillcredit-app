@@ -2,7 +2,7 @@ import type { xdr } from "@stellar/stellar-sdk";
 import type { NetworkConfig } from "./config";
 import { read, write, type Signer, type TxResult } from "./rpc";
 import { addr, bytes32, i128, u32, u64 } from "./scval";
-import type { CreditLine } from "./types";
+import type { CreditLine, CreditRecord } from "./types";
 
 /** Client for the input-voucher contract: dealers, credit lines, redemptions. */
 export class InputVoucherClient {
@@ -32,6 +32,11 @@ export class InputVoucherClient {
     return line ?? null;
   }
 
+  /** Lifetime borrowing and repayment history. All zeros for an unknown farmer. */
+  creditRecord(farmer: string): Promise<CreditRecord> {
+    return this.r("credit_record", [addr(farmer)]);
+  }
+
   /** Cooperative admin approves an agro-dealer. */
   approveDealer(admin: Signer, dealer: string): Promise<TxResult<void>> {
     return this.w(admin, "approve_dealer", [addr(dealer)]);
@@ -54,6 +59,11 @@ export class InputVoucherClient {
   /** Farmer spends credit at an approved dealer. The pool pays the dealer directly. */
   redeem(farmer: Signer, dealer: string, amount: bigint, invoice: Uint8Array): Promise<TxResult<void>> {
     return this.w(farmer, "redeem", [addr(farmer.address), addr(dealer), i128(amount), bytes32(invoice)]);
+  }
+
+  /** Pay down a farmer's debt from the signer's wallet. Returns the debt left. */
+  repay(payer: Signer, farmer: string, amount: bigint): Promise<TxResult<bigint>> {
+    return this.w(payer, "repay", [addr(payer.address), addr(farmer), i128(amount)]);
   }
 
   /** Cooperative admin writes off an unpaid line after the season. Returns principal lost. */
