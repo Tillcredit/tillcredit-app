@@ -8,6 +8,7 @@ const links = [
   { href: "/dealer/", label: "Dealer" },
   { href: "/coop/", label: "Cooperative" },
   { href: "/buyer/", label: "Buyer" },
+  { href: "/record/", label: "Credit history" },
   { href: "/demo/", label: "Try it" },
 ];
 

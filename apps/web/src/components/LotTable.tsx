@@ -3,6 +3,7 @@
 import { fromUnits, type Lot } from "@tillcredit/sdk";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { LotSummary } from "@/lib/hooks";
 import { Address } from "./Address";
 import { EmptyState } from "./EmptyState";
 
@@ -17,7 +18,7 @@ export function StatusBadge({ status }: { status: Lot["status"] }): ReactNode {
   return <span className={`rounded px-2 py-0.5 text-xs font-medium ${tone[status]}`}>{status}</span>;
 }
 
-export function LotTable({ lots, empty }: { lots: Lot[] | undefined; empty: string }): ReactNode {
+export function LotTable({ lots, empty }: { lots: LotSummary[] | undefined; empty: string }): ReactNode {
   if (!lots) return <p className="text-ink/60">Loading…</p>;
   if (lots.length === 0) return <EmptyState>{empty}</EmptyState>;
   return (
