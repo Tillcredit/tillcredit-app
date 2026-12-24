@@ -4,6 +4,8 @@ export interface IndexerHealth {
   ok: boolean;
   last_ledger: number;
   lag_seconds: number;
+  /** Ledgers the indexer could not read. Above zero, history may be incomplete. */
+  skipped_ledgers: number;
 }
 
 export interface IndexerStats {
@@ -64,10 +66,22 @@ export interface IndexedCreditLine {
   written_off: string;
 }
 
+export interface DirectRepayment {
+  event_id: string;
+  farmer: string;
+  payer: string;
+  amount: string;
+  tx_hash: string;
+  at: string;
+}
+
 export interface FarmerHistory {
   credit_line: IndexedCreditLine | null;
   redemptions: Redemption[];
   payouts: Payout[];
+  repayments: DirectRepayment[];
+  /** Money waiting in the settlement contract for this farmer. */
+  held: string;
 }
 
 export interface DealerSummary {

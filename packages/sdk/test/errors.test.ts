@@ -7,6 +7,11 @@ describe("decodeContractError", () => {
     expect(e.code).toBe(4);
     expect(e.message).toMatch(/not approved/);
   });
+  it("explains a paused contract whichever contract raised it", () => {
+    for (const c of ["creditPool", "inputVoucher", "harvestSettlement"] as const) {
+      expect(decodeContractError("Error(Contract, #100)", c).message).toMatch(/paused/);
+    }
+  });
   it("falls back for unknown contracts", () => {
     const e = decodeContractError("Error(Contract, #9)");
     expect(e.code).toBe(9);
@@ -18,8 +23,8 @@ describe("decodeContractError", () => {
     expect(e.message).toContain("Budget");
   });
   it("has as many messages as each contract enum", () => {
-    expect(Object.keys(CONTRACT_ERRORS.creditPool)).toHaveLength(7);
+    expect(Object.keys(CONTRACT_ERRORS.creditPool)).toHaveLength(9);
     expect(Object.keys(CONTRACT_ERRORS.inputVoucher)).toHaveLength(11);
-    expect(Object.keys(CONTRACT_ERRORS.harvestSettlement)).toHaveLength(7);
+    expect(Object.keys(CONTRACT_ERRORS.harvestSettlement)).toHaveLength(9);
   });
 });

@@ -32,6 +32,11 @@ export class CreditPoolClient {
     return this.r("shares_of", [addr(funder)]);
   }
 
+  /** True while the admin has paused deposits and lending. */
+  paused(): Promise<boolean> {
+    return this.r("paused");
+  }
+
   async stats(): Promise<PoolStats> {
     const [totalAssets, liquid, outstanding, totalShares] = await Promise.all([
       this.totalAssets(),

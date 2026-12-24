@@ -6,12 +6,13 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Address } from "@/components/Address";
 import { Amount } from "@/components/Amount";
+import { CreditRecordCard } from "@/components/CreditRecordCard";
 import { EmptyState, Notice } from "@/components/EmptyState";
 import { Field, tryParse } from "@/components/Field";
 import { Card, StatCard } from "@/components/StatCard";
 import { TrustlineGate } from "@/components/TrustlineGate";
 import { TxButton } from "@/components/TxButton";
-import { useBalance, useCreditLine, useIndexer, useIsDealer } from "@/lib/hooks";
+import { useBalance, useCreditLine, useHeld, useIndexer, useIsDealer } from "@/lib/hooks";
 import { tc, TOKEN_CODE } from "@/lib/sdk";
 import { useWallet } from "@/lib/wallet";
 
@@ -27,11 +28,14 @@ export default function FarmerPage(): ReactNode {
   const [dealer, setDealer] = useState("");
   const [amount, setAmount] = useState("");
   const [receipt, setReceipt] = useState("");
+  const [repay, setRepay] = useState("");
+  const held = useHeld(address);
   // Captured once per page view; expiry is a date-level check, so this does not need to tick.
   const [now] = useState(() => Date.now());
   const dealerValid = StrKey.isValidEd25519PublicKey(dealer) || StrKey.isValidContract(dealer);
   const approved = useIsDealer(dealerValid ? dealer : null);
   const units = tryParse(() => toUnits(amount));
+  const repayUnits = tryParse(() => toUnits(repay));
 
   const l = line.data;
   const sum = l ? creditSummary(l) : null;
@@ -47,6 +51,17 @@ export default function FarmerPage(): ReactNode {
         </p>
       </div>
       <TrustlineGate />
+      {address && signer && held.data !== undefined && held.data > 0n && (
+        <Notice tone="warn">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>
+              <Amount value={held.data} /> from your harvest is waiting for you. It could not be sent before because your
+              wallet was not ready to receive {TOKEN_CODE}.
+            </span>
+            <TxButton label="Collect my money" run={() => tc.settlement.claim(signer, address)} />
+          </div>
+        </Notice>
+      )}
       {!address ? (
         <EmptyState>Connect Freighter to see your credit line.</EmptyState>
       ) : line.isLoading ? (
@@ -109,8 +124,34 @@ export default function FarmerPage(): ReactNode {
               </div>
             )}
           </Card>
+
+          {sum && sum.debt > 0n && signer && address && (
+            <Card title="Repay early">
+              <p className="mb-3 text-sm text-ink/70">
+                Optional. Your debt is taken from your harvest sale anyway, but you can pay some or all of it now.
+              </p>
+              <div className="grid gap-3 md:grid-cols-2">
+                <Field label={`Repay (${TOKEN_CODE})`} value={repay} onChange={setRepay} placeholder="25" />
+                <div className="flex items-end">
+                  <TxButton
+                    label="Repay from my wallet"
+                    disabled={
+                      repayUnits === null ||
+                      repayUnits <= 0n ||
+                      repayUnits > sum.debt ||
+                      (balance.data !== undefined && repayUnits > balance.data)
+                    }
+                    run={() => tc.voucher.repay(signer, address, repayUnits ?? 0n)}
+                    onDone={() => setRepay("")}
+                  />
+                </div>
+              </div>
+            </Card>
+          )}
         </>
       )}
+
+      {address && <CreditRecordCard address={address} shareLink />}
 
       {history.data && (
         <div className="grid gap-4 md:grid-cols-2">

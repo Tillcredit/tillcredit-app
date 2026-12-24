@@ -37,10 +37,11 @@ apps/web       Next.js 16 static export: one page per role, Freighter wallet
 | --- | --- | --- |
 | `/pool` | Funder | Deposit and withdraw TUSDC, see share value and outstanding loans |
 | `/coop` | Co-op operator | Approve dealers, open credit lines, create lots, record deliveries |
-| `/farmer` | Farmer | Credit line, debt, and redeeming inputs at a dealer |
+| `/farmer` | Farmer | Credit line, debt, redeeming inputs, early repayment, collecting a held payout |
 | `/dealer` | Agro-dealer | Incoming redemptions and invoices |
 | `/buyer` | Buyer | Pay a lot, then run `distribute` until it settles |
 | `/lot?id=` | Anyone | Lot deliveries and the per-farmer payout breakdown |
+| `/record?address=` | Any lender | A farmer's credit history, read from the contract. No wallet needed |
 | `/demo` | Reviewer | Fund a new testnet wallet and get a demo credit line |
 
 ## Try it in 3 minutes
@@ -49,7 +50,7 @@ apps/web       Next.js 16 static export: one page per role, Freighter wallet
 2. Open [`/demo`](https://tillcredit.github.io/tillcredit-app/demo/). It funds your account with
    friendbot, adds the TUSDC trustline, and requests a demo credit line.
 3. On `/farmer`, redeem inputs at the demo dealer. You can watch the dealer get paid from the pool
-   on [stellar.expert](https://stellar.expert/explorer/testnet/contract/CDVDQHT64F23WSYKJI5S5OAB23OF2N4DPMY4XR6ILZXZDNRLPETGXOLC).
+   on [stellar.expert](https://stellar.expert/explorer/testnet/contract/CCG2N6DMY2VBSOHWXS3NBU7LGRVSR4GDZWD4O3DWMET3NYJYA4KV6XE2).
 
 TUSDC is a test asset with no value. It is never presented as real USDC.
 
@@ -66,7 +67,8 @@ pnpm dev                                       # http://localhost:3000
 ```
 
 ```bash
-pnpm typecheck && pnpm lint && pnpm test       # what CI runs
+pnpm typecheck && pnpm lint && pnpm test       # types, lint and SDK unit tests
+pnpm build && pnpm --filter @tillcredit/web e2e   # browser tests on the built site (needs Chrome)
 TILLCREDIT_LIVE=1 pnpm --filter @tillcredit/sdk test   # adds read-only tests against testnet
 pnpm build                                     # static export in apps/web/out
 ```

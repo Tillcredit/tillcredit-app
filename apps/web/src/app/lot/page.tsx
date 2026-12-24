@@ -11,7 +11,7 @@ import { Field, tryParse } from "@/components/Field";
 import { StatusBadge } from "@/components/LotTable";
 import { Card, StatCard } from "@/components/StatCard";
 import { TxButton } from "@/components/TxButton";
-import { useAdmin, useDeliveries, useIndexer, useLevyBps, useLot } from "@/lib/hooks";
+import { useAdmin, useDeliveries, useIndexer, useLot } from "@/lib/hooks";
 import { tc } from "@/lib/sdk";
 import { useWallet } from "@/lib/wallet";
 
@@ -22,7 +22,6 @@ function LotView(): ReactNode {
   const lot = useLot(id);
   const deliveries = useDeliveries(id);
   const admin = useAdmin();
-  const levy = useLevyBps();
   const detail = useIndexer("lot", (i) => i.lot(id ?? 0n), [id?.toString()]);
   const [farmer, setFarmer] = useState("");
   const [kg, setKg] = useState("");
@@ -70,7 +69,7 @@ function LotView(): ReactNode {
             <span>
               You are the buyer. Paying sends <Amount value={total} /> to the settlement contract.
             </span>
-            <TxButton label="Pay lot" run={() => tc.settlement.payLot(signer, l.id)} />
+            <TxButton label="Pay lot" run={() => tc.settlement.payLot(signer, l.id, total)} />
           </div>
         </Notice>
       )}
@@ -136,7 +135,7 @@ function LotView(): ReactNode {
                     <td className="text-right">
                       <Amount value={gross} code={false} />
                     </td>
-                    <td className="text-right">{levy.data !== undefined ? fromUnits(applyBps(gross, levy.data)) : "—"}</td>
+                    <td className="text-right">{fromUnits(applyBps(gross, l.levy_bps))}</td>
                     <td className="text-right">{paid ? "paid" : l.status === "Cancelled" ? "—" : "waiting"}</td>
                   </tr>
                 );

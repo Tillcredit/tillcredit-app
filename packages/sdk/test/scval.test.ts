@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { addr, bytes32, i128, invoiceHash, sym, u32, u64 } from "../src/scval";
 
 const G = "GDG5MYHEHIRESWTR7L2QOL2ZH3KA2CB2PWAZGA3ZNN67SLN2JIRUKRSR";
-const C = "CDVDQHT64F23WSYKJI5S5OAB23OF2N4DPMY4XR6ILZXZDNRLPETGXOLC";
+const C = "CCG2N6DMY2VBSOHWXS3NBU7LGRVSR4GDZWD4O3DWMET3NYJYA4KV6XE2";
 const PASS = "Test SDF Network ; September 2015";
 
 /** Encode args into a real invoke transaction, serialize, parse back, decode the args. */
