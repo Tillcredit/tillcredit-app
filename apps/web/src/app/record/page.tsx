@@ -29,7 +29,8 @@ function RecordView(): ReactNode {
           >
             input-voucher contract
           </a>
-          . Nobody can edit it by hand, so a farmer can show it to another lender. No wallet is needed to read it.
+          . The numbers change only when a credit line is opened, spent, repaid or written off, so a farmer can show them to
+          another lender. No wallet is needed to read them.
         </p>
       </div>
       <Field label="Farmer address" value={address} onChange={setAddress} placeholder="G…" mono />
