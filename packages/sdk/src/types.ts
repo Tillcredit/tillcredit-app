@@ -9,12 +9,25 @@ export interface CreditLine {
   expires_at: bigint;
 }
 
+/** Lifetime history of one farmer, across seasons. */
+export interface CreditRecord {
+  lines_opened: number;
+  /** Times the debt was brought back to zero by repayment. */
+  debts_cleared: number;
+  defaults: number;
+  borrowed: bigint;
+  repaid: bigint;
+  written_off: bigint;
+}
+
 export type LotStatus = "Open" | "Paid" | "Settled" | "Cancelled";
 
 export interface Lot {
   id: bigint;
   buyer: string;
   crop: string;
+  /** Coop levy fixed when the lot was opened. */
+  levy_bps: number;
   price_per_kg: bigint;
   total_kg: bigint;
   status: LotStatus;

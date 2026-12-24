@@ -56,7 +56,7 @@ export default function BuyerPage(): ReactNode {
                         <TxButton
                           label="Pay lot"
                           disabled={balance.data !== undefined && balance.data < total}
-                          run={() => tc.settlement.payLot(signer, l.id)}
+                          run={() => tc.settlement.payLot(signer, l.id, total)}
                         />
                       )}
                     </li>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Header } from "@/components/Header";
+import { PausedBanner } from "@/components/PausedBanner";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -16,6 +17,7 @@ export default function RootLayout({ children }: { children: ReactNode }): React
       <body className="min-h-screen antialiased">
         <Providers>
           <Header />
+          <PausedBanner />
           <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
           <footer className="mx-auto max-w-5xl px-4 pb-10 pt-4 text-sm text-ink/70">
             Testnet only. Contracts are unaudited. TUSDC is a test token with no value.{" "}

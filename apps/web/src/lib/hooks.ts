@@ -4,6 +4,7 @@ import {
   balanceOf,
   hasTrustline,
   type CreditLine,
+  type CreditRecord,
   type Delivery,
   type IndexedLot,
   type Lot,
@@ -19,6 +20,9 @@ export const keys = {
   balance: (a: string) => ["token", "balance", a] as const,
   trustline: (a: string) => ["token", "trustline", a] as const,
   credit: (a: string) => ["voucher", "credit", a] as const,
+  record: (a: string) => ["voucher", "record", a] as const,
+  held: (a: string) => ["settlement", "held", a] as const,
+  paused: ["pool", "paused"] as const,
   dealer: (a: string) => ["voucher", "dealer", a] as const,
   admin: ["voucher", "admin"] as const,
   levy: ["settlement", "levy"] as const,
@@ -66,6 +70,28 @@ export function useCreditLine(address: string | null): UseQueryResult<CreditLine
   });
 }
 
+/** Lifetime credit history, straight from the contract. */
+export function useCreditRecord(address: string | null): UseQueryResult<CreditRecord> {
+  return useQuery({
+    queryKey: keys.record(address ?? ""),
+    queryFn: () => tc.voucher.creditRecord(address ?? ""),
+    enabled: enabled(address),
+  });
+}
+
+/** Money the settlement contract keeps for an account whose payout failed. */
+export function useHeld(address: string | null): UseQueryResult<bigint> {
+  return useQuery({
+    queryKey: keys.held(address ?? ""),
+    queryFn: () => tc.settlement.held(address ?? ""),
+    enabled: enabled(address),
+  });
+}
+
+export function usePaused(): UseQueryResult<boolean> {
+  return useQuery({ queryKey: keys.paused, queryFn: () => tc.pool.paused(), refetchInterval: 60_000 });
+}
+
 export function useIsDealer(address: string | null): UseQueryResult<boolean> {
   return useQuery({
     queryKey: keys.dealer(address ?? ""),
@@ -82,8 +108,11 @@ export function useLevyBps(): UseQueryResult<number> {
   return useQuery({ queryKey: keys.levy, queryFn: () => tc.settlement.levyBps() });
 }
 
+/** The lot fields that both the indexer and the chain can provide. */
+export type LotSummary = Pick<Lot, "id" | "buyer" | "crop" | "price_per_kg" | "total_kg" | "status">;
+
 /** All lots. Uses the indexer when present, otherwise reads lots 1..n from the chain. */
-export function useLots(): UseQueryResult<Lot[]> {
+export function useLots(): UseQueryResult<LotSummary[]> {
   return useQuery({
     queryKey: keys.lots,
     queryFn: async () => {
@@ -149,7 +178,7 @@ export function useTx<A extends unknown[], T>(
   });
 }
 
-function fromIndexed(l: IndexedLot): Lot {
+function fromIndexed(l: IndexedLot): LotSummary {
   const status = (l.status.charAt(0).toUpperCase() + l.status.slice(1)) as Lot["status"];
   return {
     id: BigInt(l.id),
@@ -158,7 +187,5 @@ function fromIndexed(l: IndexedLot): Lot {
     price_per_kg: BigInt(l.price_per_kg),
     total_kg: BigInt(l.total_kg),
     status,
-    cursor: 0,
-    levy_total: BigInt(l.levy_total),
   };
 }
