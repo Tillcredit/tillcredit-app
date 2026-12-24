@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export function EmptyState({ children }: { children: ReactNode }): ReactNode {
-  return <p className="rounded-md border border-dashed border-soil/25 p-4 text-sm text-ink/60">{children}</p>;
+  return <p className="rounded-md border border-dashed border-soil/25 p-4 text-sm text-ink/70">{children}</p>;
 }
 
 export function Notice({ tone = "info", children }: { tone?: "info" | "warn"; children: ReactNode }): ReactNode {

@@ -62,7 +62,7 @@ export default function Home(): ReactNode {
             third of credit demand met by formal lenders. Input loans paid out as cash often get spent on other needs,
             and many government input subsidy schemes lose vouchers to people they were not meant for.
           </p>
-          <p className="text-xs text-ink/50">
+          <p className="text-xs text-ink/70">
             Sources: UNDP, <em>Climate Capital: Financing Adaptation Pathways for Smallholder Farmers</em> (2024); 3ie
             Systematic Review 41, <em>Agricultural input subsidies</em>.
           </p>
