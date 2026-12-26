@@ -7,6 +7,7 @@ export * from "./types";
 export * from "./pool";
 export * from "./voucher";
 export * from "./settlement";
+export * from "./payouts";
 export * from "./token";
 export * from "./indexer";
 
