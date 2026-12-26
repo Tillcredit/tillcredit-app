@@ -10,7 +10,7 @@ import { Field, tryParse } from "@/components/Field";
 import { LotTable } from "@/components/LotTable";
 import { Card } from "@/components/StatCard";
 import { TxButton } from "@/components/TxButton";
-import { useAdmin, useCreditLine, useIndexer, useIsDealer, useLevyBps, useLots } from "@/lib/hooks";
+import { useAdmin, useCreditLine, useIndexer, useIsDealer, useLevyBps, useLots, useOperator, useWithdrawalQueue } from "@/lib/hooks";
 import { tc, TOKEN_CODE } from "@/lib/sdk";
 import { useWallet } from "@/lib/wallet";
 
@@ -23,7 +23,14 @@ export default function CoopPage(): ReactNode {
   const levy = useLevyBps();
   const lots = useLots();
   const dealers = useIndexer("dealers", (i) => i.dealers());
+  const lineOperator = useOperator("voucher");
+  const lotOperator = useOperator("settlement");
   const isAdmin = address !== null && admin.data === address;
+  const opensLines = address !== null && lineOperator.data === address;
+  const runsLots = address !== null && lotOperator.data === address;
+  // Operators and the queue arrived in the same contract version.
+  const canDelegate = useWithdrawalQueue().data?.supported === true;
+  const [operator, setOperator] = useState("");
 
   const [dealer, setDealer] = useState("");
   const dealerOk = useIsDealer(isAddr(dealer) ? dealer : null);
@@ -58,9 +65,11 @@ export default function CoopPage(): ReactNode {
       </div>
 
       {admin.data && (
-        <Notice tone={isAdmin ? "info" : "warn"}>
+        <Notice tone={isAdmin || opensLines || runsLots ? "info" : "warn"}>
           {isAdmin ? (
             "You are signed in as the cooperative admin."
+          ) : opensLines || runsLots ? (
+            "You are signed in as the field operator. Dealers, fees and write-offs need the admin."
           ) : (
             <>
               Only the cooperative admin (<Address value={admin.data} />) can make changes here. You can still read
@@ -115,27 +124,47 @@ export default function CoopPage(): ReactNode {
               <Field label="Fee %" value={rate} onChange={setRate} />
               <Field label="Days" value={days} onChange={setDays} />
             </div>
-            {isAdmin && signer && (
+            {(opensLines || isAdmin) && signer && (
               <div className="flex flex-wrap gap-2">
-                <TxButton
+                {opensLines && <TxButton
                   label="Open credit line"
                   disabled={!isAddr(farmer) || limitUnits === null || rateBps === null || daysN === null || daysN <= 0n}
                   run={() => tc.voucher.openCredit(signer, farmer, limitUnits ?? 0n, rateBps ?? 0, now + (daysN ?? 0n) * DAY)}
-                />
-                <TxButton
+                />}
+                {isAdmin && <TxButton
                   label="Write off"
                   disabled={!farmerLine.data || creditSummary(farmerLine.data).debt === 0n}
                   run={() => tc.voucher.writeOff(signer, farmer)}
-                />
+                />}
               </div>
             )}
           </div>
         </Card>
       </div>
 
+      {isAdmin && signer && canDelegate && (
+        <Card title="Field operator">
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-ink/70">
+              Let another key open credit lines and run lots. It cannot approve dealers, change fees, write off debt or
+              take over. While it is set, this work needs that key, not yours. Enter your own address to take it back.
+            </p>
+            <p className="text-sm">
+              Credit lines: {lineOperator.data ? <Address value={lineOperator.data} /> : "…"} · Lots:{" "}
+              {lotOperator.data ? <Address value={lotOperator.data} /> : "…"}
+            </p>
+            <Field label="Operator address" value={operator} onChange={setOperator} placeholder="G…" mono />
+            <div className="flex flex-wrap gap-2">
+              <TxButton label="Set for credit lines" disabled={!isAddr(operator)} run={() => tc.voucher.setOperator(signer, operator)} />
+              <TxButton label="Set for lots" disabled={!isAddr(operator)} run={() => tc.settlement.setOperator(signer, operator)} />
+            </div>
+          </div>
+        </Card>
+      )}
+
       <Card title="Harvest lots">
         <div className="flex flex-col gap-4">
-          {isAdmin && signer && (
+          {runsLots && signer && (
             <div className="grid gap-2 md:grid-cols-4">
               <div className="md:col-span-2">
                 <Field label="Buyer address" value={buyer} onChange={setBuyer} placeholder="G…" mono />

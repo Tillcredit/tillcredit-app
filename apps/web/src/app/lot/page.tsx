@@ -11,7 +11,7 @@ import { Field, tryParse } from "@/components/Field";
 import { StatusBadge } from "@/components/LotTable";
 import { Card, StatCard } from "@/components/StatCard";
 import { TxButton } from "@/components/TxButton";
-import { useAdmin, useDeliveries, useIndexer, useLot } from "@/lib/hooks";
+import { useOperator, useDeliveries, useIndexer, useLot } from "@/lib/hooks";
 import { tc } from "@/lib/sdk";
 import { useWallet } from "@/lib/wallet";
 
@@ -21,7 +21,7 @@ function LotView(): ReactNode {
   const { address, signer } = useWallet();
   const lot = useLot(id);
   const deliveries = useDeliveries(id);
-  const admin = useAdmin();
+  const operator = useOperator("settlement");
   const detail = useIndexer("lot", (i) => i.lot(id ?? 0n), [id?.toString()]);
   const [farmer, setFarmer] = useState("");
   const [kg, setKg] = useState("");
@@ -36,7 +36,7 @@ function LotView(): ReactNode {
   const l = lot.data;
   if (!l) return <p className="text-ink/60">Loading…</p>;
 
-  const isAdmin = address !== null && admin.data === address;
+  const isOperator = address !== null && operator.data === address;
   const isBuyer = address === l.buyer;
   const total = l.total_kg * l.price_per_kg;
   const rows = deliveries.data ?? [];
@@ -85,7 +85,7 @@ function LotView(): ReactNode {
         </Notice>
       )}
 
-      {l.status === "Open" && isAdmin && signer && (
+      {l.status === "Open" && isOperator && signer && (
         <Card title="Record a delivery">
           <div className="grid gap-2 md:grid-cols-3">
             <div className="md:col-span-2">

@@ -9,7 +9,8 @@ import { PoolStats } from "@/components/PoolStats";
 import { Card, StatCard } from "@/components/StatCard";
 import { TrustlineGate } from "@/components/TrustlineGate";
 import { TxButton } from "@/components/TxButton";
-import { useBalance, usePoolStats, useShares } from "@/lib/hooks";
+import { WithdrawalQueue } from "@/components/WithdrawalQueue";
+import { useBalance, usePoolStats, useShares, useWithdrawalQueue } from "@/lib/hooks";
 import { tc, TOKEN_CODE } from "@/lib/sdk";
 import { useWallet } from "@/lib/wallet";
 
@@ -18,16 +19,29 @@ export default function PoolPage(): ReactNode {
   const stats = usePoolStats();
   const shares = useShares(address);
   const balance = useBalance(address);
+  const queue = useWithdrawalQueue();
   const [deposit, setDeposit] = useState("");
   const [withdraw, setWithdraw] = useState("");
 
   const s = stats.data;
-  const myValue = s && shares.data !== undefined && s.totalShares > 0n ? (shares.data * s.totalAssets) / s.totalShares : undefined;
+  const worth = (n: bigint): bigint => (s && s.totalShares > 0n ? (n * s.totalAssets) / s.totalShares : 0n);
+  const mine = (queue.data?.tickets ?? []).filter((t) => t.funder === address).reduce((n, t) => n + t.shares, 0n);
+  const myShares = shares.data !== undefined ? shares.data + mine : undefined;
+  const myValue = s && myShares !== undefined ? worth(myShares) : undefined;
+  const free = queue.data?.available ?? s?.liquid;
   const depositUnits = tryParse(() => toUnits(deposit));
   const withdrawUnits = tryParse(() => toUnits(withdraw));
   // Shares to burn for a requested amount, floored like the contract.
   const withdrawShares =
     withdrawUnits !== null && s && s.totalAssets > 0n ? (withdrawUnits * s.totalShares) / s.totalAssets : null;
+
+  const canQueue = queue.data?.supported === true;
+  // More than the pool can pay now: offer a place in line instead of a failing transaction.
+  const mustWait = canQueue && withdrawUnits !== null && free !== undefined && withdrawUnits > free;
+  const badWithdraw = withdrawShares === null || withdrawShares <= 0n || withdrawShares > (shares.data ?? 0n);
+  // In line there is no liquid limit to stay under, so round up: asking for 40 should not show 39.9999999.
+  const queueShares =
+    withdrawShares !== null && shares.data !== undefined && withdrawShares < shares.data ? withdrawShares + 1n : withdrawShares;
 
   return (
     <div className="flex flex-col gap-6">
@@ -36,11 +50,12 @@ export default function PoolPage(): ReactNode {
         <p className="text-ink/70">
           Deposits become pool shares. Shares gain value when farmers repay with interest and lose value if a line is
           written off. You can withdraw any time up to the free funds in the pool; money lent to farmers comes back at
-          harvest.
+          harvest{canQueue ? ", and you can wait in line for it" : ""}.
         </p>
       </div>
       <PoolStats />
       <TrustlineGate />
+      {s && <WithdrawalQueue worth={worth} liquid={s.liquid} />}
       {!address ? (
         <EmptyState>Connect Freighter to see your position.</EmptyState>
       ) : (
@@ -50,7 +65,12 @@ export default function PoolPage(): ReactNode {
               <Amount value={balance.data} />
             </StatCard>
             <StatCard label="Your shares">
-              <Amount value={shares.data} code={false} />
+              <Amount value={myShares} code={false} />
+              {mine > 0n && (
+                <p className="text-xs text-ink/60">
+                  <Amount value={mine} code={false} /> waiting to withdraw
+                </p>
+              )}
             </StatCard>
             <StatCard label="Your position is worth">
               <Amount value={myValue} />
@@ -80,17 +100,33 @@ export default function PoolPage(): ReactNode {
                 />
                 {s && (
                   <p className="-mt-2 text-xs text-ink/50">
-                    Free in pool now: <Amount value={s.liquid} />
+                    Free in pool now: <Amount value={free} />
                   </p>
                 )}
-                {signer && (
-                  <TxButton
-                    label="Withdraw"
-                    disabled={withdrawShares === null || withdrawShares <= 0n || withdrawShares > (shares.data ?? 0n)}
-                    run={() => tc.pool.withdraw(signer, withdrawShares ?? 0n)}
-                    onDone={() => setWithdraw("")}
-                  />
+                {mustWait && (
+                  <p className="text-sm text-ink/70">
+                    That is more than is free. Wait in line and you are paid first as farmers repay, at the share price
+                    of that day. You can cancel any time.
+                  </p>
                 )}
+                {signer &&
+                  (mustWait ? (
+                    <TxButton
+                      key="queue"
+                      label="Wait in line"
+                      disabled={badWithdraw}
+                      run={() => tc.pool.requestWithdrawal(signer, queueShares ?? 0n)}
+                      onDone={() => setWithdraw("")}
+                    />
+                  ) : (
+                    <TxButton
+                      key="withdraw"
+                      label="Withdraw"
+                      disabled={badWithdraw}
+                      run={() => tc.pool.withdraw(signer, withdrawShares ?? 0n)}
+                      onDone={() => setWithdraw("")}
+                    />
+                  ))}
               </div>
             </Card>
           </div>

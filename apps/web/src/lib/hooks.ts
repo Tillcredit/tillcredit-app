@@ -10,6 +10,7 @@ import {
   type Lot,
   type PoolStats,
   type TxResult,
+  type WithdrawalTicket,
 } from "@tillcredit/sdk";
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { config, tc } from "./sdk";
@@ -24,7 +25,9 @@ export const keys = {
   held: (a: string) => ["settlement", "held", a] as const,
   paused: ["pool", "paused"] as const,
   dealer: (a: string) => ["voucher", "dealer", a] as const,
+  queue: ["pool", "queue"] as const,
   admin: ["voucher", "admin"] as const,
+  operator: (c: string) => [c, "operator"] as const,
   levy: ["settlement", "levy"] as const,
   lots: ["settlement", "lots"] as const,
   lot: (id: string) => ["settlement", "lot", id] as const,
@@ -102,6 +105,33 @@ export function useIsDealer(address: string | null): UseQueryResult<boolean> {
 
 export function useAdmin(): UseQueryResult<string> {
   return useQuery({ queryKey: keys.admin, queryFn: () => tc.voucher.admin(), staleTime: Infinity });
+}
+
+/** The key that opens credit lines (`voucher`) or runs lots (`settlement`). */
+export function useOperator(contract: "voucher" | "settlement"): UseQueryResult<string> {
+  return useQuery({ queryKey: keys.operator(contract), queryFn: () => tc[contract].operator(), staleTime: 60_000 });
+}
+
+export interface QueueState {
+  /** Free to withdraw right now. */
+  available: bigint;
+  /** False while the deployed pool is older than v0.3.0 and has no queue. */
+  supported: boolean;
+  /** All shares waiting, including any past the first 50 tickets. */
+  shares: bigint;
+  tickets: WithdrawalTicket[];
+}
+
+export function useWithdrawalQueue(): UseQueryResult<QueueState> {
+  return useQuery({
+    queryKey: keys.queue,
+    queryFn: async () => {
+      const [available, queue] = await Promise.all([tc.pool.available(), tc.pool.withdrawalQueue()]);
+      if (!queue) return { available, supported: false, shares: 0n, tickets: [] };
+      return { available, supported: true, shares: queue.shares, tickets: await tc.pool.waiting(queue) };
+    },
+    refetchInterval: 15_000,
+  });
 }
 
 export function useLevyBps(): UseQueryResult<number> {
