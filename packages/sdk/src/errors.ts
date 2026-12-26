@@ -7,11 +7,13 @@ export const CONTRACT_ERRORS: Record<ContractName, Record<number, string>> = {
     2: "The pool is not connected to a voucher contract yet.",
     3: "Amount must be greater than zero.",
     4: "You are trying to withdraw more shares than you own.",
-    5: "The pool does not have enough free funds right now. Some money is lent out until harvest.",
+    5: "The pool does not have enough free funds right now. Money is lent out until harvest, or other funders are waiting for theirs.",
     6: "This deposit is too small to mint any shares.",
     7: "Repayment is larger than the amount lent out.",
     8: "The repayment has not arrived in the pool.",
     9: "The pool lost all its funds and cannot take deposits.",
+    10: "These shares are worth nothing right now, so there is nothing to wait for.",
+    11: "This withdrawal was already paid or cancelled.",
   },
   inputVoucher: {
     1: "The settlement contract is already connected.",
@@ -69,6 +71,11 @@ export function decodeContractError(raw: string, contract?: ContractName): Contr
   const code = Number(m[1]);
   const known = GOVERNANCE_ERRORS[code] ?? (contract ? CONTRACT_ERRORS[contract][code] : undefined);
   return new ContractError(contract, code, known ?? `Contract error #${code}`, raw);
+}
+
+/** True when the deployed contract is older than the SDK and does not have the function yet. */
+export function isMissingFunction(e: unknown): boolean {
+  return e instanceof ContractError && /Error\(WasmVm, MissingValue\)/.test(e.raw);
 }
 
 function shorten(raw: string): string {

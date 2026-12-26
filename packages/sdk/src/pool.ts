@@ -1,8 +1,11 @@
 import type { NetworkConfig } from "./config";
-import { read, write, type Signer, type TxResult } from "./rpc";
-import { addr, i128 } from "./scval";
-import type { PoolStats } from "./types";
+import { read, readSince, write, type Signer, type TxResult } from "./rpc";
+import { addr, i128, u32, u64 } from "./scval";
+import type { PoolStats, WithdrawalQueue, WithdrawalTicket } from "./types";
 import { UNIT } from "./units";
+
+/** Queued withdrawals paid per call; matches MAX_QUEUE_BATCH in the contract. */
+export const MAX_QUEUE_BATCH = 10;
 
 /** Client for the credit-pool contract: funder deposits, withdrawals and pool totals. */
 export class CreditPoolClient {
@@ -28,6 +31,27 @@ export class CreditPoolClient {
   totalShares(): Promise<bigint> {
     return this.r("total_shares");
   }
+  /** Funds that can be lent or withdrawn now, after what waiting funders are owed. */
+  available(): Promise<bigint> {
+    return readSince(this.r<bigint>("available"), () => this.liquid());
+  }
+  /** The withdrawal queue, or null on contracts older than v0.3.0. */
+  withdrawalQueue(): Promise<WithdrawalQueue | null> {
+    return readSince<WithdrawalQueue | null>(this.r("withdrawal_queue"), () => null);
+  }
+  /** Waiting withdrawals in the order they will be paid, at most `max` ids from the front. */
+  async waiting(queue: WithdrawalQueue, max = 50): Promise<WithdrawalTicket[]> {
+    const count = Math.min(Number(queue.tail - queue.head), max);
+    const ids = Array.from({ length: count }, (_, i) => queue.head + BigInt(i));
+    const found = await Promise.all(
+      ids.map(async (id) => {
+        const t = await this.r<Omit<WithdrawalTicket, "id"> | null | undefined>("withdrawal_ticket", [u64(id)]);
+        return t ? { ...t, id } : null;
+      }),
+    );
+    return found.filter((t) => t !== null);
+  }
+  /** Shares the funder can use. Shares waiting in the queue are not included. */
   sharesOf(funder: string): Promise<bigint> {
     return this.r("shares_of", [addr(funder)]);
   }
@@ -60,5 +84,18 @@ export class CreditPoolClient {
 
   withdraw(signer: Signer, shares: bigint): Promise<TxResult<bigint>> {
     return write(this.cfg, signer, "creditPool", this.id, "withdraw", [addr(signer.address), i128(shares)]);
+  }
+
+  /** Wait in line for money that is lent out. Locks the shares; returns a ticket id. */
+  requestWithdrawal(signer: Signer, shares: bigint): Promise<TxResult<bigint>> {
+    return write(this.cfg, signer, "creditPool", this.id, "request_withdrawal", [addr(signer.address), i128(shares)]);
+  }
+  /** Leave the line and get the unpaid shares back. */
+  cancelWithdrawal(signer: Signer, id: bigint): Promise<TxResult<bigint>> {
+    return write(this.cfg, signer, "creditPool", this.id, "cancel_withdrawal", [u64(id)]);
+  }
+  /** Anyone may pay the funders at the front of the line. Returns the shares still waiting. */
+  processWithdrawals(signer: Signer, max = MAX_QUEUE_BATCH): Promise<TxResult<bigint>> {
+    return write(this.cfg, signer, "creditPool", this.id, "process_withdrawals", [u32(max)]);
   }
 }

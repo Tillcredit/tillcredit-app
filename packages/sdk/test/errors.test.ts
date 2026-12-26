@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONTRACT_ERRORS, decodeContractError } from "../src/errors";
+import { CONTRACT_ERRORS, decodeContractError, isMissingFunction } from "../src/errors";
 
 describe("decodeContractError", () => {
   it("maps a contract error code to its message", () => {
@@ -22,8 +22,16 @@ describe("decodeContractError", () => {
     expect(e.code).toBeUndefined();
     expect(e.message).toContain("Budget");
   });
+  it("tells an old contract apart from a failed call", () => {
+    // Exactly what testnet RPC answers when v0.2.0 is asked for a v0.3.0 function.
+    const old = "HostError: Error(WasmVm, MissingValue)";
+    expect(isMissingFunction(decodeContractError(old, "creditPool"))).toBe(true);
+    expect(isMissingFunction(decodeContractError("Error(Contract, #5)", "creditPool"))).toBe(false);
+    expect(isMissingFunction(decodeContractError("HostError: Error(Storage, MissingValue)"))).toBe(false);
+    expect(isMissingFunction(new Error("fetch failed"))).toBe(false);
+  });
   it("has as many messages as each contract enum", () => {
-    expect(Object.keys(CONTRACT_ERRORS.creditPool)).toHaveLength(9);
+    expect(Object.keys(CONTRACT_ERRORS.creditPool)).toHaveLength(11);
     expect(Object.keys(CONTRACT_ERRORS.inputVoucher)).toHaveLength(11);
     expect(Object.keys(CONTRACT_ERRORS.harvestSettlement)).toHaveLength(9);
   });

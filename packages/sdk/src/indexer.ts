@@ -6,6 +6,8 @@ export interface IndexerHealth {
   lag_seconds: number;
   /** Ledgers the indexer could not read. Above zero, history may be incomplete. */
   skipped_ledgers: number;
+  /** Last comparison of the index with the contracts. Absent on older indexers. */
+  reconciliation?: { checked_at: string; checks: number; mismatches: number } | null;
 }
 
 export interface IndexerStats {
@@ -112,7 +114,10 @@ export interface LotDetail {
 
 export interface FunderSummary {
   address: string;
+  /** Includes the queued ones. */
   shares: string;
+  /** Shares waiting in the withdrawal queue. Absent on older indexers. */
+  queued?: string;
   deposited: string;
   withdrawn: string;
 }
