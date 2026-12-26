@@ -7,6 +7,9 @@
 - **Waiting in line for lent-out money.** Asking for more than the pool has free now offers a place
   in the withdrawal queue instead of an error. The Fund page shows the line, lets a funder cancel,
   and lets anyone pay the people at the front.
+- **Settlement progress** on the lot page: farmers paid and batches left, read from the contract.
+- **CSV download** of a settled lot for the co-op's books. If the indexer is down, values the contract does not
+  keep are left empty, not 0.
 - **Field operator** card for the co-op admin, and operator sign-in for credit lines and lots.
 - SDK: `available`, `withdrawalQueue`, `waiting`, `requestWithdrawal`, `cancelWithdrawal`,
   `processWithdrawals`, `operator`, `setOperator`.
