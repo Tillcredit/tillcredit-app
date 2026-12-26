@@ -9,6 +9,8 @@ import { Amount } from "@/components/Amount";
 import { EmptyState, Notice } from "@/components/EmptyState";
 import { Field, tryParse } from "@/components/Field";
 import { StatusBadge } from "@/components/LotTable";
+import { PayoutsCsvButton } from "@/components/PayoutsCsvButton";
+import { SettlementProgress } from "@/components/SettlementProgress";
 import { Card, StatCard } from "@/components/StatCard";
 import { TxButton } from "@/components/TxButton";
 import { useOperator, useDeliveries, useIndexer, useLot } from "@/lib/hooks";
@@ -62,6 +64,9 @@ function LotView(): ReactNode {
           <Amount value={total} />
         </StatCard>
       </div>
+
+      <SettlementProgress lot={l} farmers={rows.length} />
+      <PayoutsCsvButton lot={l} deliveries={rows} payouts={detail.data?.payouts ?? null} />
 
       {l.status === "Open" && isBuyer && signer && rows.length > 0 && (
         <Notice>
