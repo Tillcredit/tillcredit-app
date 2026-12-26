@@ -26,6 +26,9 @@ interface WalletState {
 
 const WalletContext = createContext<WalletState | null>(null);
 
+export const WRONG_NETWORK =
+  "Freighter is on another network. Open Freighter, click the network name at the top, and choose Test Net.";
+
 const STORAGE_KEY = "tillcredit.wallet.connected";
 
 export function WalletProvider({ children }: { children: ReactNode }): ReactNode {
@@ -35,10 +38,20 @@ export function WalletProvider({ children }: { children: ReactNode }): ReactNode
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const checkNetwork = useCallback(async (): Promise<void> => {
+  const checkNetwork = useCallback(async (): Promise<boolean> => {
     const net = await getNetworkDetails();
-    setWrongNetwork(!net.error && net.networkPassphrase !== env.NEXT_PUBLIC_NETWORK_PASSPHRASE);
+    const wrong = !net.error && net.networkPassphrase !== env.NEXT_PUBLIC_NETWORK_PASSPHRASE;
+    setWrongNetwork(wrong);
+    return wrong;
   }, []);
+
+  // People switch networks in the extension, not here, so look again when they come back.
+  useEffect(() => {
+    if (!address) return;
+    const again = (): void => void checkNetwork();
+    window.addEventListener("focus", again);
+    return () => window.removeEventListener("focus", again);
+  }, [address, checkNetwork]);
 
   // Restore a previous session without prompting.
   useEffect(() => {
@@ -92,12 +105,13 @@ export function WalletProvider({ children }: { children: ReactNode }): ReactNode
     return {
       address,
       async signTransaction(xdrEnvelope: string, networkPassphrase: string): Promise<string> {
+        if (await checkNetwork()) throw new Error(WRONG_NETWORK);
         const res = await signTransaction(xdrEnvelope, { networkPassphrase, address });
         if (res.error) throw new Error(res.error.message ?? "Signing was cancelled.");
         return res.signedTxXdr;
       },
     };
-  }, [address]);
+  }, [address, checkNetwork]);
 
   const value = useMemo<WalletState>(
     () => ({ address, installed, wrongNetwork, connecting, error, signer, connect, disconnect }),

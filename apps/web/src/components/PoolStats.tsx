@@ -2,12 +2,13 @@
 
 import { fromUnits } from "@tillcredit/sdk";
 import type { ReactNode } from "react";
-import { useIndexer, usePoolStats } from "@/lib/hooks";
+import { useIndexer, usePoolStats, useWithdrawalQueue } from "@/lib/hooks";
 import { Amount } from "./Amount";
 import { StatCard } from "./StatCard";
 
 export function PoolStats(): ReactNode {
   const pool = usePoolStats();
+  const queue = useWithdrawalQueue();
   const idx = useIndexer("stats", (i) => i.stats());
   const s = pool.data;
   return (
@@ -19,7 +20,7 @@ export function PoolStats(): ReactNode {
         <Amount value={s?.outstanding} />
       </StatCard>
       <StatCard label="Free to lend">
-        <Amount value={s?.liquid} />
+        <Amount value={queue.data?.available ?? s?.liquid} />
       </StatCard>
       <StatCard label="Share value" hint="1.00 at launch; rises with repaid interest">
         {s ? fromUnits(s.sharePrice, 4) : "—"}

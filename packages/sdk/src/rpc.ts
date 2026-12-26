@@ -8,7 +8,7 @@ import {
   type xdr,
 } from "@stellar/stellar-sdk";
 import type { NetworkConfig } from "./config";
-import { decodeContractError, type ContractName } from "./errors";
+import { decodeContractError, isMissingFunction, type ContractName } from "./errors";
 
 /** Anything that can sign a transaction envelope: Freighter, a passkey kit, a test keypair. */
 export interface Signer {
@@ -50,6 +50,16 @@ export async function read<T>(
   }
   if (!sim.result) throw new Error(`${method}: simulation returned no result`);
   return scValToNative(sim.result.retval) as T;
+}
+
+/** Like `read`, but gives `fallback` if the deployed contract is too old to have the function. */
+export async function readSince<T>(call: Promise<T>, fallback: () => T | Promise<T>): Promise<T> {
+  try {
+    return await call;
+  } catch (e) {
+    if (isMissingFunction(e)) return fallback();
+    throw e;
+  }
 }
 
 /**

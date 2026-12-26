@@ -70,6 +70,8 @@ pnpm dev                                       # http://localhost:3000
 pnpm typecheck && pnpm lint && pnpm test       # types, lint and SDK unit tests
 pnpm build && pnpm --filter @tillcredit/web e2e   # browser tests on the built site (needs Chrome)
 TILLCREDIT_LIVE=1 pnpm --filter @tillcredit/sdk test   # adds read-only tests against testnet
+# signs real testnet transactions; build with a throwaway deployment's NEXT_PUBLIC_* ids first
+TILLCREDIT_STAGE_SECRET=S... pnpm --filter @tillcredit/web exec playwright test -g "withdrawal queue"
 pnpm build                                     # static export in apps/web/out
 ```
 

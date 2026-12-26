@@ -49,6 +49,20 @@ export interface PoolStats {
   sharePrice: bigint;
 }
 
+/** The pool's withdrawal queue (contracts v0.3.0). Ids in `head <= id < tail` may be waiting. */
+export interface WithdrawalQueue {
+  head: bigint;
+  tail: bigint;
+  shares: bigint;
+}
+
+export interface WithdrawalTicket {
+  id: bigint;
+  funder: string;
+  /** Shares still waiting. Their value moves with the pool until they are paid. */
+  shares: bigint;
+}
+
 /** Raw lot as decoded: unit enum variants arrive as a one-element array, e.g. ["Open"]. */
 export interface RawLot extends Omit<Lot, "status"> {
   status: [LotStatus] | LotStatus;

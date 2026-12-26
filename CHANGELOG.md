@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.3.0 (unreleased)
+
+### Added
+
+- **Waiting in line for lent-out money.** Asking for more than the pool has free now offers a place
+  in the withdrawal queue instead of an error. The Fund page shows the line, lets a funder cancel,
+  and lets anyone pay the people at the front.
+- **Field operator** card for the co-op admin, and operator sign-in for credit lines and lots.
+- SDK: `available`, `withdrawalQueue`, `waiting`, `requestWithdrawal`, `cancelWithdrawal`,
+  `processWithdrawals`, `operator`, `setOperator`.
+- Browser tests with a stand-in Freighter wallet, including one that signs real testnet transactions.
+
+### Fixed
+
+- With Freighter on the wrong network, buttons still worked and signing failed with an unclear error.
+  Buttons are now off, a notice says how to switch, and the network is checked again before signing.
+- "Free to lend" no longer counts money that waiting funders are owed.
+
+### Compatibility
+
+- Works with contracts v0.2.0 and v0.3.0. New parts stay hidden until the deployed contracts have them.
+
 ## v0.2.0 (2026-12-24)
 
 ### Added

@@ -21,7 +21,7 @@ export function TxButton<T>({
   disabled?: boolean;
   onDone?: (r: TxResult<T>) => void;
 }): ReactNode {
-  const { signer, connect } = useWallet();
+  const { signer, connect, wrongNetwork } = useWallet();
   const tx = useTx<[], T>(run);
   const [last, setLast] = useState<string | null>(null);
 
@@ -37,7 +37,7 @@ export function TxButton<T>({
     <div className="flex flex-col gap-1">
       <button
         className="rounded-md bg-soil px-3 py-1.5 text-sm font-medium text-white hover:bg-soil-dark disabled:opacity-50"
-        disabled={disabled === true || tx.isPending}
+        disabled={disabled === true || wrongNetwork || tx.isPending}
         onClick={() =>
           tx.mutate([], {
             onSuccess: (r) => {

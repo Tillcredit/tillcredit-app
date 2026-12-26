@@ -1,6 +1,6 @@
 import type { xdr } from "@stellar/stellar-sdk";
 import type { NetworkConfig } from "./config";
-import { read, write, type Signer, type TxResult } from "./rpc";
+import { read, readSince, write, type Signer, type TxResult } from "./rpc";
 import { addr, i128, sym, u32, u64 } from "./scval";
 import { normalizeLot, type Delivery, type Lot, type RawLot } from "./types";
 
@@ -32,6 +32,14 @@ export class HarvestSettlementClient {
   }
   admin(): Promise<string> {
     return this.r("admin");
+  }
+  /** Who runs daily work: the admin, unless another key was named (contracts v0.3.0). */
+  operator(): Promise<string> {
+    return readSince(this.r<string>("operator"), () => this.admin());
+  }
+  /** Admin hands daily work to another key. Name the admin to take it back. */
+  setOperator(admin: Signer, operator: string): Promise<TxResult<void>> {
+    return this.w(admin, "set_operator", [addr(operator)]);
   }
 
   /**
