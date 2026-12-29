@@ -8,12 +8,13 @@ import { Address } from "@/components/Address";
 import { Amount } from "@/components/Amount";
 import { EmptyState, Notice } from "@/components/EmptyState";
 import { Field, tryParse } from "@/components/Field";
+import { DeliverySignature } from "@/components/DeliverySignature";
 import { StatusBadge } from "@/components/LotTable";
 import { PayoutsCsvButton } from "@/components/PayoutsCsvButton";
 import { SettlementProgress } from "@/components/SettlementProgress";
 import { Card, StatCard } from "@/components/StatCard";
 import { TxButton } from "@/components/TxButton";
-import { useOperator, useDeliveries, useIndexer, useLot } from "@/lib/hooks";
+import { useOperator, useDeliveries, useIndexer, useLot, useSignatures } from "@/lib/hooks";
 import { tc } from "@/lib/sdk";
 import { useWallet } from "@/lib/wallet";
 
@@ -23,6 +24,7 @@ function LotView(): ReactNode {
   const { address, signer } = useWallet();
   const lot = useLot(id);
   const deliveries = useDeliveries(id);
+  const signatures = useSignatures(id).data ?? null;
   const operator = useOperator("settlement");
   const detail = useIndexer("lot", (i) => i.lot(id ?? 0n), [id?.toString()]);
   const [farmer, setFarmer] = useState("");
@@ -42,6 +44,12 @@ function LotView(): ReactNode {
   const isBuyer = address === l.buyer;
   const total = l.total_kg * l.price_per_kg;
   const rows = deliveries.data ?? [];
+  const mine = rows.findIndex((d) => d.farmer === address);
+  const disputed = rows.filter((d, i) => {
+    const s = signatures?.[i];
+    return typeof s === "bigint" && s !== d.kg;
+  });
+  const signedCount = signatures?.filter((s) => s !== null).length ?? 0;
   const unpaid = l.status === "Paid" ? rows.length - l.cursor : 0;
 
   return (
@@ -67,6 +75,16 @@ function LotView(): ReactNode {
 
       <SettlementProgress lot={l} farmers={rows.length} />
       <PayoutsCsvButton lot={l} deliveries={rows} payouts={detail.data?.payouts ?? null} />
+
+      {l.status === "Open" && disputed.length > 0 && (
+        <Notice tone="warn">
+          {disputed.length === 1 ? "One farmer says" : `${disputed.length} farmers say`} their weight is wrong. Settle this
+          with the cooperative before the lot is paid: weights cannot change afterwards.
+        </Notice>
+      )}
+      {l.status === "Open" && signer && signatures && mine >= 0 && (
+        <DeliverySignature key={rows[mine]?.kg.toString()} lotId={l.id} recorded={rows[mine]?.kg ?? 0n} signed={signatures[mine] ?? null} />
+      )}
 
       {l.status === "Open" && isBuyer && signer && rows.length > 0 && (
         <Notice>
@@ -107,6 +125,17 @@ function LotView(): ReactNode {
                   setKg("");
                 }}
               />
+              {signatures && (
+                <TxButton
+                  label="Replace with this weight"
+                  disabled={!rows.some((d) => d.farmer === farmer) || kgN === null}
+                  run={() => tc.settlement.correctDelivery(signer, l.id, farmer, kgN ?? 0n)}
+                  onDone={() => {
+                    setFarmer("");
+                    setKg("");
+                  }}
+                />
+              )}
               <TxButton label="Cancel lot" run={() => tc.settlement.cancelLot(signer, l.id)} />
             </div>
           </div>
@@ -114,14 +143,21 @@ function LotView(): ReactNode {
       )}
 
       <Card title={`Deliveries (${rows.length})`}>
+        {signatures && rows.length > 0 && (
+          <p className="mb-2 text-sm text-ink/70">
+            {signedCount} of {rows.length} farmers signed for their weight.
+          </p>
+        )}
         {rows.length === 0 ? (
           <EmptyState>No deliveries recorded.</EmptyState>
         ) : (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full text-sm [&_td+td]:pl-3 [&_th+th]:pl-3">
             <thead className="text-left text-ink/50">
               <tr>
                 <th className="py-1">Farmer</th>
                 <th className="text-right">Kg</th>
+                {signatures && <th className="text-right">Farmer says</th>}
                 <th className="text-right">Sale</th>
                 <th className="text-right">Levy</th>
                 <th className="text-right">Status</th>
@@ -137,6 +173,15 @@ function LotView(): ReactNode {
                       <Address value={d.farmer} />
                     </td>
                     <td className="text-right tabular-nums">{d.kg.toLocaleString()}</td>
+                    {signatures && (
+                      <td className={`text-right tabular-nums ${disputed.includes(d) ? "font-semibold text-red-700" : ""}`}>
+                        {signatures[i] == null
+                          ? "not signed"
+                          : disputed.includes(d)
+                            ? `${signatures[i]?.toLocaleString()} (disputed)`
+                            : "agreed"}
+                      </td>
+                    )}
                     <td className="text-right">
                       <Amount value={gross} code={false} />
                     </td>
@@ -147,6 +192,7 @@ function LotView(): ReactNode {
               })}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
 
