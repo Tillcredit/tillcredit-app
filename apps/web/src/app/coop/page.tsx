@@ -8,9 +8,11 @@ import { Amount } from "@/components/Amount";
 import { EmptyState, Notice } from "@/components/EmptyState";
 import { Field, tryParse } from "@/components/Field";
 import { LotTable } from "@/components/LotTable";
+import { SafeguardControls } from "@/components/SafeguardControls";
 import { Card } from "@/components/StatCard";
 import { TxButton } from "@/components/TxButton";
-import { useAdmin, useCreditLine, useIndexer, useIsDealer, useLevyBps, useLots, useOperator, useWithdrawalQueue } from "@/lib/hooks";
+import { useAdmin, useControls, useCreditLine, useDueAt, useIndexer, useIsDealer, useIsPendingDealer, useLevyBps, useLots, useOperator, useWithdrawalQueue } from "@/lib/hooks";
+import { formatDate } from "@/lib/format";
 import { tc, TOKEN_CODE } from "@/lib/sdk";
 import { useWallet } from "@/lib/wallet";
 
@@ -35,6 +37,10 @@ export default function CoopPage(): ReactNode {
   const [dealer, setDealer] = useState("");
   const dealerOk = useIsDealer(isAddr(dealer) ? dealer : null);
 
+  const dealerPending = useIsPendingDealer(isAddr(dealer) ? dealer : null);
+  const guardian = useControls().data?.guardian ?? null;
+  const isGuardian = address !== null && guardian === address;
+
   const [farmer, setFarmer] = useState("");
   const [limit, setLimit] = useState("300");
   const [rate, setRate] = useState("8");
@@ -47,6 +53,7 @@ export default function CoopPage(): ReactNode {
     return n;
   });
   const daysN = tryParse(() => BigInt(days));
+  const due = useDueAt(isAddr(farmer) ? farmer : null).data ?? null;
   const [now] = useState(() => BigInt(Math.floor(Date.now() / 1000)));
 
   const [buyer, setBuyer] = useState("");
@@ -65,9 +72,11 @@ export default function CoopPage(): ReactNode {
       </div>
 
       {admin.data && (
-        <Notice tone={isAdmin || opensLines || runsLots ? "info" : "warn"}>
+        <Notice tone={isAdmin || opensLines || runsLots || isGuardian ? "info" : "warn"}>
           {isAdmin ? (
             "You are signed in as the cooperative admin."
+          ) : isGuardian ? (
+            "You are signed in as the guardian. You confirm new dealers and looser lending caps."
           ) : opensLines || runsLots ? (
             "You are signed in as the field operator. Dealers, fees and write-offs need the admin."
           ) : (
@@ -84,19 +93,26 @@ export default function CoopPage(): ReactNode {
         <Card title="Agro-dealers">
           <div className="flex flex-col gap-3">
             <Field label="Dealer address" value={dealer} onChange={setDealer} placeholder="G…" mono />
-            {isAddr(dealer) && <p className="text-sm">Status: {dealerOk.data ? "approved" : "not approved"}</p>}
+            {isAddr(dealer) && <p className="text-sm">Status: {dealerOk.data ? "approved" : dealerPending.data ? "waiting for the guardian" : "not approved"}</p>}
             {isAdmin && signer && (
               <div className="flex gap-2">
-                <TxButton label="Approve" disabled={!isAddr(dealer) || dealerOk.data === true} run={() => tc.voucher.approveDealer(signer, dealer)} />
-                <TxButton label="Revoke" disabled={!isAddr(dealer) || dealerOk.data !== true} run={() => tc.voucher.revokeDealer(signer, dealer)} />
+                <TxButton
+                  label={guardian ? "Propose" : "Approve"}
+                  disabled={!isAddr(dealer) || dealerOk.data === true || dealerPending.data === true}
+                  run={() => tc.voucher.approveDealer(signer, dealer)}
+                />
+                <TxButton label="Revoke" disabled={!isAddr(dealer) || (dealerOk.data !== true && dealerPending.data !== true)} run={() => tc.voucher.revokeDealer(signer, dealer)} />
               </div>
+            )}
+            {isGuardian && signer && dealerPending.data === true && (
+              <TxButton label="Confirm this dealer" run={() => tc.voucher.confirmDealer(signer, dealer)} />
             )}
             {dealers.data && dealers.data.length > 0 && (
               <ul className="divide-y divide-soil/10 text-sm">
                 {dealers.data.map((d) => (
                   <li key={d.address} className="flex justify-between py-1.5">
                     <span>
-                      <Address value={d.address} /> {d.approved ? "" : "(revoked)"}
+                      <Address value={d.address} /> {d.approved ? "" : d.pending ? "(waiting for the guardian)" : "(revoked)"}
                     </span>
                     <span>
                       {d.redemptions} sales · <Amount value={d.redeemed_total} />
@@ -115,6 +131,7 @@ export default function CoopPage(): ReactNode {
               (farmerLine.data ? (
                 <p className="text-sm">
                   Limit <Amount value={farmerLine.data.limit} />, owes <Amount value={creditSummary(farmerLine.data).debt} />
+                  {due !== null && creditSummary(farmerLine.data).debt > 0n && <>, due {formatDate(due)}</>}
                 </p>
               ) : (
                 <p className="text-sm text-ink/60">No line yet.</p>
@@ -133,9 +150,12 @@ export default function CoopPage(): ReactNode {
                 />}
                 {isAdmin && <TxButton
                   label="Write off"
-                  disabled={!farmerLine.data || creditSummary(farmerLine.data).debt === 0n}
+                  disabled={!farmerLine.data || creditSummary(farmerLine.data).debt === 0n || (due !== null && due >= now)}
                   run={() => tc.voucher.writeOff(signer, farmer)}
                 />}
+                {opensLines && due !== null && farmerLine.data && creditSummary(farmerLine.data).debt > 0n && (
+                  <TxButton label="Give 30 more days" run={() => tc.voucher.extendDue(signer, farmer, due + 30n * DAY)} />
+                )}
               </div>
             )}
           </div>
@@ -161,6 +181,8 @@ export default function CoopPage(): ReactNode {
           </div>
         </Card>
       )}
+
+      <SafeguardControls isAdmin={isAdmin} />
 
       <Card title="Harvest lots">
         <div className="flex flex-col gap-4">

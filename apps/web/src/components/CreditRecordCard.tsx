@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { useCreditRecord } from "@/lib/hooks";
+import { useCreditRecord, useLateRepayments } from "@/lib/hooks";
 import { Amount } from "./Amount";
 import { EmptyState } from "./EmptyState";
 import { Card } from "./StatCard";
@@ -11,6 +11,7 @@ import { Card } from "./StatCard";
 export function CreditRecordCard({ address, shareLink = false }: { address: string; shareLink?: boolean }): ReactNode {
   const record = useCreditRecord(address);
   const r = record.data;
+  const late = useLateRepayments(address).data;
   return (
     <Card title="Credit history">
       {record.isError ? (
@@ -23,6 +24,7 @@ export function CreditRecordCard({ address, shareLink = false }: { address: stri
         <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-3">
           <Item label="Seasons with credit">{r.lines_opened}</Item>
           <Item label="Debts fully repaid">{r.debts_cleared}</Item>
+          {typeof late === "number" && <Item label="Repaid late">{late}</Item>}
           <Item label="Defaults">{r.defaults}</Item>
           <Item label="Total borrowed">
             <Amount value={r.borrowed} />

@@ -61,12 +61,12 @@ export default function Home(): ReactNode {
         <div className="flex flex-col gap-2">
           <h2 className="text-xl font-semibold">The problem</h2>
           <p className="text-ink/80">
-            UNDP estimates the smallholder financing gap at about <strong>$106 billion</strong>, with only around a
-            third of credit demand met by formal lenders. Input loans paid out as cash often get spent on other needs,
-            and many government input subsidy schemes lose vouchers to people they were not meant for.
+            Smallholder farmers are short of more than <strong>$200 billion</strong> in finance every year. Input loans
+            paid out as cash often get spent on other needs, and many government input subsidy schemes lose vouchers to
+            people they were not meant for.
           </p>
           <p className="text-xs text-ink/70">
-            Sources: UNDP, <em>Climate Capital: Financing Adaptation Pathways for Smallholder Farmers</em> (2024); 3ie
+            Sources: ISF Advisors, <em>Beyond the Frontier</em> (2025); 3ie
             Systematic Review 41, <em>Agricultural input subsidies</em>.
           </p>
         </div>

@@ -14,6 +14,8 @@ export const CONTRACT_ERRORS: Record<ContractName, Record<number, string>> = {
     9: "The pool lost all its funds and cannot take deposits.",
     10: "These shares are worth nothing right now, so there is nothing to wait for.",
     11: "This withdrawal was already paid or cancelled.",
+    12: "The cooperative has not put enough of its own money in reserve to lend more.",
+    13: "The reserve can only go down while no money is lent out.",
   },
   inputVoucher: {
     1: "The settlement contract is already connected.",
@@ -27,6 +29,11 @@ export const CONTRACT_ERRORS: Record<ContractName, Record<number, string>> = {
     9: "Repayment is larger than the farmer's debt.",
     10: "Interest rate is above the 50% cap.",
     11: "Expiry date must be in the future.",
+    12: "This is more than one farmer is allowed to borrow.",
+    13: "This dealer has already received the most allowed in 30 days.",
+    14: "Nothing is waiting for the guardian to confirm.",
+    15: "This debt is not due yet, so it cannot be written off.",
+    16: "A due date can only be moved later.",
   },
   harvestSettlement: {
     1: "Amount must be greater than zero.",
@@ -38,6 +45,7 @@ export const CONTRACT_ERRORS: Record<ContractName, Record<number, string>> = {
     7: "This lot has not been paid by the buyer yet.",
     8: "The lot total changed since you opened this page. Check the new total before you pay.",
     9: "There is no money waiting for this account.",
+    10: "This farmer has no delivery in this lot.",
   },
 };
 

@@ -7,7 +7,7 @@ import {
   type xdr,
 } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { addr, bytes32, i128, invoiceHash, sym, u32, u64 } from "../src/scval";
+import { addr, bytes32, i128, invoiceHash, struct, sym, u32, u64 } from "../src/scval";
 
 const G = "GDG5MYHEHIRESWTR7L2QOL2ZH3KA2CB2PWAZGA3ZNN67SLN2JIRUKRSR";
 const C = "CCG2N6DMY2VBSOHWXS3NBU7LGRVSR4GDZWD4O3DWMET3NYJYA4KV6XE2";
@@ -58,4 +58,10 @@ describe("encoders", () => {
     expect(h.length).toBe(32);
     expect(() => bytes32(new Uint8Array(31))).toThrow();
   });
+});
+
+it("encodes a struct with its keys in the order the contracts need", () => {
+  const v = struct({ max_line: i128(3n), max_dealer_window: i128(2n) });
+  expect(v.toXDR("base64")).toBe(struct({ max_dealer_window: i128(2n), max_line: i128(3n) }).toXDR("base64"));
+  expect(Object.entries(scValToNative(v) as object)).toEqual([["max_dealer_window", 2n], ["max_line", 3n]]);
 });

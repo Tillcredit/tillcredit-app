@@ -1,8 +1,11 @@
 import type { xdr } from "@stellar/stellar-sdk";
 import type { NetworkConfig } from "./config";
 import { read, readSince, write, type Signer, type TxResult } from "./rpc";
-import { addr, bytes32, i128, u32, u64 } from "./scval";
-import type { CreditLine, CreditRecord } from "./types";
+import { addr, bytes32, i128, struct, u32, u64 } from "./scval";
+import type { CreditLine, CreditRecord, DealerWindow, LendingControls, Limits } from "./types";
+
+const limitsArg = (l: Limits): xdr.ScVal =>
+  struct({ max_line: i128(l.max_line), max_dealer_window: i128(l.max_dealer_window) });
 
 /** Client for the input-voucher contract: dealers, credit lines, redemptions. */
 export class InputVoucherClient {
@@ -45,7 +48,58 @@ export class InputVoucherClient {
     return this.r("credit_record", [addr(farmer)]);
   }
 
-  /** Cooperative admin approves an agro-dealer. */
+  /** Guardian and caps, or null on contracts older than v0.4.0. */
+  controls(): Promise<LendingControls | null> {
+    const read = Promise.all([
+      this.r<string | null | undefined>("guardian"),
+      this.r<Limits>("limits"),
+      this.r<Limits | null | undefined>("pending_limits"),
+    ]);
+    return readSince<LendingControls | null>(
+      read.then(([guardian, limits, pending]) => ({ guardian: guardian ?? null, limits, pendingLimits: pending ?? null })),
+      () => null,
+    );
+  }
+  /** True while a dealer waits for the guardian. */
+  isPendingDealer(dealer: string): Promise<boolean> {
+    return readSince<boolean>(this.r("is_pending_dealer", [addr(dealer)]), () => false);
+  }
+  dealerWindow(dealer: string): Promise<DealerWindow | null> {
+    return readSince<DealerWindow | null>(this.r("dealer_window", [addr(dealer)]), () => null);
+  }
+  /** When the farmer's debt can first be written off. Null without a line or before v0.4.0. */
+  async dueAt(farmer: string): Promise<bigint | null> {
+    return (await readSince<bigint | null | undefined>(this.r("due_at", [addr(farmer)]), () => null)) ?? null;
+  }
+  /** Debts cleared after their due date. Null on contracts older than v0.4.0. */
+  lateRepayments(farmer: string): Promise<number | null> {
+    return readSince<number | null>(this.r("late_repayments", [addr(farmer)]), () => null);
+  }
+
+  /** Admin names a guardian. The first one accepts; later ones need the current guardian. */
+  proposeGuardian(admin: Signer, guardian: string): Promise<TxResult<void>> {
+    return this.w(admin, "propose_guardian", [addr(guardian)]);
+  }
+  /** Signed by the current guardian, or by `guardian` itself if there is none yet. */
+  confirmGuardian(signer: Signer, guardian: string): Promise<TxResult<void>> {
+    return this.w(signer, "confirm_guardian", [addr(guardian)]);
+  }
+  confirmDealer(guardian: Signer, dealer: string): Promise<TxResult<void>> {
+    return this.w(guardian, "confirm_dealer", [addr(dealer)]);
+  }
+  /** Tighter caps apply at once. With a guardian, looser ones wait for them. */
+  setLimits(admin: Signer, limits: Limits): Promise<TxResult<void>> {
+    return this.w(admin, "set_limits", [limitsArg(limits)]);
+  }
+  confirmLimits(guardian: Signer, expected: Limits): Promise<TxResult<void>> {
+    return this.w(guardian, "confirm_limits", [limitsArg(expected)]);
+  }
+  /** Operator gives a farmer more time. `dueAt` is unix seconds and can only move later. */
+  extendDue(operator: Signer, farmer: string, dueAt: bigint): Promise<TxResult<void>> {
+    return this.w(operator, "extend_due", [addr(farmer), u64(dueAt)]);
+  }
+
+  /** Cooperative admin approves an agro-dealer. With a guardian, this only proposes it. */
   approveDealer(admin: Signer, dealer: string): Promise<TxResult<void>> {
     return this.w(admin, "approve_dealer", [addr(dealer)]);
   }
@@ -74,7 +128,7 @@ export class InputVoucherClient {
     return this.w(payer, "repay", [addr(payer.address), addr(farmer), i128(amount)]);
   }
 
-  /** Cooperative admin writes off an unpaid line after the season. Returns principal lost. */
+  /** Cooperative admin writes off an unpaid line after its due date. Returns principal lost. */
   writeOff(admin: Signer, farmer: string): Promise<TxResult<bigint>> {
     return this.w(admin, "write_off", [addr(farmer)]);
   }

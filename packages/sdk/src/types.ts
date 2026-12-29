@@ -20,6 +20,36 @@ export interface CreditRecord {
   written_off: bigint;
 }
 
+/** Caps on lending. Zero means no cap. */
+export interface Limits {
+  /** Largest credit line one farmer can get. */
+  max_line: bigint;
+  /** Most one dealer can receive in 30 days. */
+  max_dealer_window: bigint;
+}
+
+/** What a dealer has received in its current 30-day window. */
+export interface DealerWindow {
+  start: bigint;
+  spent: bigint;
+}
+
+/** Who and what limits the co-op admin (contracts v0.4.0). */
+export interface LendingControls {
+  /** Confirms new dealers and looser caps. Null means nobody does. */
+  guardian: string | null;
+  limits: Limits;
+  /** Looser caps waiting for the guardian. */
+  pendingLimits: Limits | null;
+}
+
+/** The co-op's own money that pays for losses first (contracts v0.4.0). */
+export interface Reserve {
+  amount: bigint;
+  /** Smallest reserve allowed for new lending, in basis points of what is lent. */
+  minBps: number;
+}
+
 export type LotStatus = "Open" | "Paid" | "Settled" | "Cancelled";
 
 export interface Lot {

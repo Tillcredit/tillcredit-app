@@ -1,7 +1,7 @@
 import type { NetworkConfig } from "./config";
 import { read, readSince, write, type Signer, type TxResult } from "./rpc";
 import { addr, i128, u32, u64 } from "./scval";
-import type { PoolStats, WithdrawalQueue, WithdrawalTicket } from "./types";
+import type { PoolStats, Reserve, WithdrawalQueue, WithdrawalTicket } from "./types";
 import { UNIT } from "./units";
 
 /** Queued withdrawals paid per call; matches MAX_QUEUE_BATCH in the contract. */
@@ -38,6 +38,11 @@ export class CreditPoolClient {
   /** The withdrawal queue, or null on contracts older than v0.3.0. */
   withdrawalQueue(): Promise<WithdrawalQueue | null> {
     return readSince<WithdrawalQueue | null>(this.r("withdrawal_queue"), () => null);
+  }
+  /** The co-op's reserve, or null on contracts older than v0.4.0. */
+  reserve(): Promise<Reserve | null> {
+    const read = Promise.all([this.r<bigint>("reserve"), this.r<number>("min_reserve_bps")]);
+    return readSince<Reserve | null>(read.then(([amount, minBps]) => ({ amount, minBps })), () => null);
   }
   /** Waiting withdrawals in the order they will be paid, at most `max` ids from the front. */
   async waiting(queue: WithdrawalQueue, max = 50): Promise<WithdrawalTicket[]> {
@@ -93,6 +98,18 @@ export class CreditPoolClient {
   /** Leave the line and get the unpaid shares back. */
   cancelWithdrawal(signer: Signer, id: bigint): Promise<TxResult<bigint>> {
     return write(this.cfg, signer, "creditPool", this.id, "cancel_withdrawal", [u64(id)]);
+  }
+  /** Admin puts the co-op's own money behind its lending. Returns the new reserve. */
+  addReserve(admin: Signer, amount: bigint): Promise<TxResult<bigint>> {
+    return write(this.cfg, admin, "creditPool", this.id, "add_reserve", [i128(amount)]);
+  }
+  /** Admin takes the reserve back. Only possible while nothing is lent out. */
+  removeReserve(admin: Signer, amount: bigint): Promise<TxResult<bigint>> {
+    return write(this.cfg, admin, "creditPool", this.id, "remove_reserve", [i128(amount)]);
+  }
+  /** Admin ties new lending to the reserve. Can be lowered only while nothing is lent out. */
+  setMinReserve(admin: Signer, bps: number): Promise<TxResult<void>> {
+    return write(this.cfg, admin, "creditPool", this.id, "set_min_reserve", [u32(bps)]);
   }
   /** Anyone may pay the funders at the front of the line. Returns the shares still waiting. */
   processWithdrawals(signer: Signer, max = MAX_QUEUE_BATCH): Promise<TxResult<bigint>> {

@@ -27,6 +27,14 @@ export class HarvestSettlementClient {
   deliveries(id: bigint): Promise<Delivery[]> {
     return this.r("deliveries", [u64(id)]);
   }
+  /**
+   * The weight each farmer signed for, in the order of `deliveries`; null means not signed.
+   * Null as a whole on contracts older than v0.4.0.
+   */
+  async signatures(id: bigint): Promise<(bigint | null)[] | null> {
+    const s = await readSince<(bigint | null | undefined)[] | null>(this.r("signatures", [u64(id)]), () => null);
+    return s ? s.map((x) => x ?? null) : null;
+  }
   levyBps(): Promise<number> {
     return this.r("levy_bps");
   }
@@ -64,6 +72,14 @@ export class HarvestSettlementClient {
   }
   recordDelivery(admin: Signer, lotId: bigint, farmer: string, kg: bigint): Promise<TxResult<void>> {
     return this.w(admin, "record_delivery", [u64(lotId), addr(farmer), i128(kg)]);
+  }
+  /** Operator replaces a wrong weight in an open lot. Zero removes the delivery. */
+  correctDelivery(operator: Signer, lotId: bigint, farmer: string, kg: bigint): Promise<TxResult<void>> {
+    return this.w(operator, "correct_delivery", [u64(lotId), addr(farmer), i128(kg)]);
+  }
+  /** Farmer signs for the weight they delivered. Returns whether it matches the record. */
+  signDelivery(farmer: Signer, lotId: bigint, kg: bigint): Promise<TxResult<boolean>> {
+    return this.w(farmer, "sign_delivery", [u64(lotId), addr(farmer.address), i128(kg)]);
   }
   cancelLot(admin: Signer, lotId: bigint): Promise<TxResult<void>> {
     return this.w(admin, "cancel_lot", [u64(lotId)]);

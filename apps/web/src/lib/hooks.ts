@@ -7,8 +7,10 @@ import {
   type CreditRecord,
   type Delivery,
   type IndexedLot,
+  type LendingControls,
   type Lot,
   type PoolStats,
+  type Reserve,
   type TxResult,
   type WithdrawalTicket,
 } from "@tillcredit/sdk";
@@ -32,6 +34,12 @@ export const keys = {
   lots: ["settlement", "lots"] as const,
   lot: (id: string) => ["settlement", "lot", id] as const,
   deliveries: (id: string) => ["settlement", "deliveries", id] as const,
+  due: (a: string) => ["voucher", "due", a] as const,
+  late: (a: string) => ["voucher", "late", a] as const,
+  controls: ["voucher", "controls"] as const,
+  pending: (a: string) => ["voucher", "pending", a] as const,
+  reserve: ["pool", "reserve"] as const,
+  signatures: (id: string) => ["settlement", "signatures", id] as const,
   idx: ["indexer"] as const,
 };
 
@@ -173,6 +181,50 @@ export function useDeliveries(id: bigint | null): UseQueryResult<Delivery[]> {
     queryFn: () => tc.settlement.deliveries(id ?? 0n),
     enabled: id !== null,
   });
+}
+
+/** Weights farmers signed for, in the order of the deliveries. Null before contracts v0.4.0. */
+export function useSignatures(id: bigint | null): UseQueryResult<(bigint | null)[] | null> {
+  return useQuery({
+    queryKey: keys.signatures(id?.toString() ?? ""),
+    queryFn: () => tc.settlement.signatures(id ?? 0n),
+    enabled: id !== null,
+  });
+}
+
+/** When a farmer's debt is due, or null if there is no line or no due dates yet. */
+export function useDueAt(address: string | null): UseQueryResult<bigint | null> {
+  return useQuery({
+    queryKey: keys.due(address ?? ""),
+    queryFn: () => tc.voucher.dueAt(address ?? ""),
+    enabled: enabled(address),
+  });
+}
+
+export function useLateRepayments(address: string | null): UseQueryResult<number | null> {
+  return useQuery({
+    queryKey: keys.late(address ?? ""),
+    queryFn: () => tc.voucher.lateRepayments(address ?? ""),
+    enabled: enabled(address),
+  });
+}
+
+export function useIsPendingDealer(address: string | null): UseQueryResult<boolean> {
+  return useQuery({
+    queryKey: keys.pending(address ?? ""),
+    queryFn: () => tc.voucher.isPendingDealer(address ?? ""),
+    enabled: enabled(address),
+  });
+}
+
+/** Guardian and lending caps. Null before contracts v0.4.0. */
+export function useControls(): UseQueryResult<LendingControls | null> {
+  return useQuery({ queryKey: keys.controls, queryFn: () => tc.voucher.controls(), staleTime: 60_000 });
+}
+
+/** The co-op's own money at risk. Null before contracts v0.4.0. */
+export function useReserve(): UseQueryResult<Reserve | null> {
+  return useQuery({ queryKey: keys.reserve, queryFn: () => tc.pool.reserve(), staleTime: 60_000 });
 }
 
 /** Indexer-only data. Resolves to null when there is no indexer or it is unreachable. */

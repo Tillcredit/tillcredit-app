@@ -6,6 +6,7 @@ import { Amount } from "@/components/Amount";
 import { EmptyState } from "@/components/EmptyState";
 import { Field, tryParse } from "@/components/Field";
 import { PoolStats } from "@/components/PoolStats";
+import { Safeguards } from "@/components/Safeguards";
 import { Card, StatCard } from "@/components/StatCard";
 import { TrustlineGate } from "@/components/TrustlineGate";
 import { TxButton } from "@/components/TxButton";
@@ -54,6 +55,7 @@ export default function PoolPage(): ReactNode {
         </p>
       </div>
       <PoolStats />
+      <Safeguards />
       <TrustlineGate />
       {s && <WithdrawalQueue worth={worth} liquid={s.liquid} />}
       {!address ? (
