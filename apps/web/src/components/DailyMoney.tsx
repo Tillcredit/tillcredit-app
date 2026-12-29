@@ -71,7 +71,7 @@ export function DailyMoney(): ReactNode {
                 <tbody>
                   {moved.map((r) => (
                     <tr key={r.day} className="border-t border-soil/10">
-                      <th scope="row" className="py-1 pr-4 font-normal">
+                      <th scope="row" className="py-1 pr-4 font-normal whitespace-nowrap">
                         {dayLabel(r.day)}
                       </th>
                       {r.values.map((v, i) => (
