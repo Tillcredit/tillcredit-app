@@ -1,3 +1,7 @@
 packages:
   - "packages/*"
   - "apps/*"
+# Patched versions of packages that the Stellar SDK and Freighter API bring in.
+overrides:
+  axios: ^1.22.0
+  semver@7: ^7.8.6
