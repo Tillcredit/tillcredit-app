@@ -20,6 +20,15 @@ export const bytes32 = (b: Uint8Array): xdr.ScVal => {
   return xdr.ScVal.scvBytes(Buffer.from(b));
 };
 
+/** A contract struct: a map with symbol keys in sorted order. */
+export function struct(fields: Record<string, xdr.ScVal>): xdr.ScVal {
+  return xdr.ScVal.scvMap(
+    Object.entries(fields)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([k, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val })),
+  );
+}
+
 /** Decode a contract return value to plain JS (i128/u64 → bigint, Address → string). */
 export function decode(v: xdr.ScVal): unknown {
   return scValToNative(v);

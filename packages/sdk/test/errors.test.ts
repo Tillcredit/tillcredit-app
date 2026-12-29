@@ -31,8 +31,8 @@ describe("decodeContractError", () => {
     expect(isMissingFunction(new Error("fetch failed"))).toBe(false);
   });
   it("has as many messages as each contract enum", () => {
-    expect(Object.keys(CONTRACT_ERRORS.creditPool)).toHaveLength(11);
-    expect(Object.keys(CONTRACT_ERRORS.inputVoucher)).toHaveLength(11);
-    expect(Object.keys(CONTRACT_ERRORS.harvestSettlement)).toHaveLength(9);
+    expect(Object.keys(CONTRACT_ERRORS.creditPool)).toHaveLength(13);
+    expect(Object.keys(CONTRACT_ERRORS.inputVoucher)).toHaveLength(16);
+    expect(Object.keys(CONTRACT_ERRORS.harvestSettlement)).toHaveLength(10);
   });
 });

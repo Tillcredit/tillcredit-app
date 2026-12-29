@@ -76,6 +76,9 @@ export interface IndexedCreditLine {
   interest_repaid: string;
   fees: string;
   written_off: string;
+  /** Absent on older indexers, like `late_repayments`. */
+  due_at?: string;
+  late_repayments?: number;
 }
 
 export interface DirectRepayment {
@@ -99,6 +102,8 @@ export interface FarmerHistory {
 export interface DealerSummary {
   address: string;
   approved: boolean;
+  /** Waiting for the guardian. Absent on older indexers. */
+  pending?: boolean;
   redeemed_total: string;
   redemptions: number;
 }
@@ -118,7 +123,7 @@ export interface IndexedLot {
 
 export interface LotDetail {
   lot: IndexedLot;
-  deliveries: { farmer: string; kg: string }[];
+  deliveries: { farmer: string; kg: string; signed_kg?: string | null }[];
   payouts: Payout[];
 }
 
