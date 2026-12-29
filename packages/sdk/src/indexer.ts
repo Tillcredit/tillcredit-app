@@ -21,6 +21,16 @@ export interface IndexerStats {
   levy_total: string;
 }
 
+/** Money that moved on one UTC day, in base units. */
+export interface DailyStats {
+  /** YYYY-MM-DD */
+  day: string;
+  redeemed: string;
+  repaid: string;
+  paid_to_farmers: string;
+  levy: string;
+}
+
 export interface ActivityEvent {
   id: string;
   name: string;
@@ -162,6 +172,14 @@ export class IndexerClient {
   }
   stats(): Promise<IndexerStats> {
     return this.req("/v1/stats");
+  }
+  /** One entry per UTC day, oldest first, quiet days included. Default: the last 30 days. At most 366. */
+  daily(range: { from?: string; to?: string } = {}): Promise<DailyStats[]> {
+    const q = new URLSearchParams();
+    if (range.from) q.set("from", range.from);
+    if (range.to) q.set("to", range.to);
+    const qs = q.toString();
+    return this.req(`/v1/stats/daily${qs ? `?${qs}` : ""}`);
   }
   activity(limit = 20): Promise<ActivityEvent[]> {
     return this.req(`/v1/activity?limit=${limit}`);
