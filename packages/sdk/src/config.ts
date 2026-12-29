@@ -19,7 +19,7 @@ export interface NetworkConfig {
 
 export const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
 
-/** The public TillCredit testnet deployment (contracts v0.2.0, 24 Dec 2026). */
+/** The public TillCredit testnet deployment (contracts v0.3.0, upgraded in place 29 Dec 2026). */
 export const TESTNET: NetworkConfig = {
   rpcUrl: "https://soroban-testnet.stellar.org",
   networkPassphrase: TESTNET_PASSPHRASE,
