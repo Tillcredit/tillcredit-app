@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { DailyMoney } from "@/components/DailyMoney";
 import { PoolStats } from "@/components/PoolStats";
 
 const steps = [
@@ -53,6 +54,8 @@ export default function Home(): ReactNode {
         <h2 className="text-xl font-semibold">Live pool (Stellar testnet)</h2>
         <PoolStats />
       </section>
+
+      <DailyMoney />
 
       <section className="grid gap-6 md:grid-cols-2">
         <div className="flex flex-col gap-2">

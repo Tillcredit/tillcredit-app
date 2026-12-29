@@ -68,7 +68,8 @@ pnpm dev                                       # http://localhost:3000
 
 ```bash
 pnpm typecheck && pnpm lint && pnpm test       # types, lint and SDK unit tests
-pnpm build && pnpm --filter @tillcredit/web e2e   # browser tests on the built site (needs Chrome)
+# browser tests on the built site (need Chrome, and any indexer URL: requests to it are answered or blocked)
+NEXT_PUBLIC_INDEXER_URL=https://indexer.invalid pnpm build && pnpm --filter @tillcredit/web e2e
 TILLCREDIT_LIVE=1 pnpm --filter @tillcredit/sdk test   # adds read-only tests against testnet
 # signs real testnet transactions; build with a throwaway deployment's NEXT_PUBLIC_* ids first
 TILLCREDIT_STAGE_SECRET=S... pnpm --filter @tillcredit/web exec playwright test -g "withdrawal queue"

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Last 30 days** on the home page: money spent at dealers, repaid to the pool and paid to farmers, per
+  day. The charts share one scale, work from the keyboard, and have a table. They stay hidden when the
+  indexer does not have `/v1/stats/daily`.
+- SDK: `indexer.daily({ from, to })`.
+
 ## v0.3.0 (2026-12-29)
 
 ### Added
