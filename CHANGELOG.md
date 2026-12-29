@@ -4,10 +4,24 @@
 
 ### Added
 
+- **Who protects your money** on the Fund page: the guardian, the co-op's own money at risk and the lending
+  caps. Pools without them carry a warning. Needs contracts v0.4.0, like the next four.
+- **Safeguards** card for the co-op admin and the guardian.
+- **Farmers answer for their weight** on the lot page. The buyer sees any dispute before paying, and the
+  co-op can correct a wrong weight.
+- **Repay by** date for farmers, late repayments in the credit history, and more time from the co-op.
+- **Write off** is off until the debt is due.
+- **QR code for dealers.** The farmer scans it instead of typing a 56-character address.
+- **The farmer's page in Swahili.** It still needs a native speaker's check, and says so.
+- SDK: `controls`, `reserve`, `signatures`, `dueAt`, `lateRepayments`, `dealerWindow` and the matching writes.
 - **Last 30 days** on the home page: money spent at dealers, repaid to the pool and paid to farmers, per
   day. The charts share one scale, work from the keyboard, and have a table. They stay hidden when the
   indexer does not have `/v1/stats/daily`.
 - SDK: `indexer.daily({ from, to })`.
+
+### Fixed
+
+- The home page gave a different finance gap than the documentation. Both now use ISF Advisors (2025).
 
 ## v0.3.0 (2026-12-29)
 
