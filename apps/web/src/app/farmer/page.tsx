@@ -3,33 +3,37 @@
 import { bpsToPercent, creditSummary, invoiceHash, toUnits } from "@tillcredit/sdk";
 import { StrKey } from "@stellar/stellar-sdk";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState, type ReactNode } from "react";
 import { Address } from "@/components/Address";
 import { Amount } from "@/components/Amount";
 import { CreditRecordCard } from "@/components/CreditRecordCard";
 import { EmptyState, Notice } from "@/components/EmptyState";
 import { Field, tryParse } from "@/components/Field";
+import { LangSwitch } from "@/components/LangSwitch";
 import { Card, StatCard } from "@/components/StatCard";
 import { TrustlineGate } from "@/components/TrustlineGate";
 import { TxButton } from "@/components/TxButton";
-import { useBalance, useCreditLine, useHeld, useIndexer, useIsDealer } from "@/lib/hooks";
+import { useBalance, useCreditLine, useDueAt, useHeld, useIndexer, useIsDealer } from "@/lib/hooks";
+import { formatDate } from "@/lib/format";
+import { useLang } from "@/lib/lang";
 import { tc, TOKEN_CODE } from "@/lib/sdk";
 import { useWallet } from "@/lib/wallet";
 
-function date(unixSeconds: bigint): string {
-  return new Date(Number(unixSeconds) * 1000).toLocaleDateString(undefined, { dateStyle: "medium" });
-}
-
-export default function FarmerPage(): ReactNode {
+function FarmerView(): ReactNode {
+  const params = useSearchParams(); // ?dealer= and ?amount= come from the dealer's QR code
+  const { lang, t } = useLang();
+  const locale = lang === "sw" ? "sw" : undefined;
   const { address, signer } = useWallet();
   const line = useCreditLine(address);
   const balance = useBalance(address);
   const history = useIndexer("farmer", (i) => i.farmer(address ?? ""), [address]);
-  const [dealer, setDealer] = useState("");
-  const [amount, setAmount] = useState("");
+  const [dealer, setDealer] = useState(() => params.get("dealer") ?? "");
+  const [amount, setAmount] = useState(() => params.get("amount") ?? "");
   const [receipt, setReceipt] = useState("");
   const [repay, setRepay] = useState("");
   const held = useHeld(address);
+  const due = useDueAt(address).data ?? null;
   // Captured once per page view; expiry is a date-level check, so this does not need to tick.
   const [now] = useState(() => Date.now());
   const dealerValid = StrKey.isValidEd25519PublicKey(dealer) || StrKey.isValidContract(dealer);
@@ -41,13 +45,15 @@ export default function FarmerPage(): ReactNode {
   const sum = l ? creditSummary(l) : null;
   const expired = l ? Number(l.expires_at) * 1000 < now : false;
 
+  const overdue = due !== null && (sum?.debt ?? 0n) > 0n && Number(due) * 1000 < now;
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6" lang={lang}>
+      <LangSwitch />
       <div>
-        <h1 className="text-2xl font-bold text-soil">Farmer</h1>
+        <h1 className="text-2xl font-bold text-soil">{t.title}</h1>
         <p className="text-ink/70">
-          Spend your season credit at an approved dealer. The pool pays the dealer for you. What you owe is taken from
-          your harvest payment before the rest is sent to you.
+          {t.intro}
         </p>
       </div>
       <TrustlineGate />
@@ -55,63 +61,72 @@ export default function FarmerPage(): ReactNode {
         <Notice tone="warn">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span>
-              <Amount value={held.data} /> from your harvest is waiting for you. It could not be sent before because your
-              wallet was not ready to receive {TOKEN_CODE}.
+              {t.heldBefore} <Amount value={held.data} />. {t.heldAfter}
             </span>
-            <TxButton label="Collect my money" run={() => tc.settlement.claim(signer, address)} />
+            <TxButton label={t.collect} run={() => tc.settlement.claim(signer, address)} />
           </div>
         </Notice>
       )}
       {!address ? (
-        <EmptyState>Connect Freighter to see your credit line.</EmptyState>
+        <EmptyState>{t.connect}</EmptyState>
       ) : line.isLoading ? (
-        <p className="text-ink/60">Loading…</p>
+        <p className="text-ink/60">{t.loading}</p>
       ) : !l ? (
         <EmptyState>
-          You do not have a credit line yet. Your cooperative opens it for you. On testnet you can get a demo line on
-          the <Link className="underline" href="/demo/">Try it</Link> page.
+          {t.noLine} <Link className="underline" href="/demo/">{t.tryIt}</Link>
         </EmptyState>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <StatCard label="Credit left">
+            <StatCard label={t.creditLeft}>
               <Amount value={sum?.available} />
             </StatCard>
-            <StatCard label="You owe" hint={`${bpsToPercent(l.interest_bps)} fee on each purchase`}>
+            <StatCard label={t.youOwe} hint={t.feeHint(bpsToPercent(l.interest_bps))}>
               <Amount value={sum?.debt} />
             </StatCard>
-            <StatCard label="Season limit">
+            <StatCard label={t.limit}>
               <Amount value={l.limit} />
             </StatCard>
-            <StatCard label="Spend before">{date(l.expires_at)}</StatCard>
+            <StatCard label={t.spendBefore}>{formatDate(l.expires_at, locale)}</StatCard>
+            {due !== null && (sum?.debt ?? 0n) > 0n && (
+              <StatCard label={t.repayBy} hint={t.repayByHint}>
+                {formatDate(due, locale)}
+              </StatCard>
+            )}
           </div>
-          <StatCard label={`Wallet ${TOKEN_CODE}`} hint="Harvest payouts arrive here">
+          {overdue && <Notice tone="warn">{t.overdue}</Notice>}
+          <StatCard label={`${t.wallet} ${TOKEN_CODE}`} hint={t.walletHint}>
             <Amount value={balance.data} />
           </StatCard>
 
-          <Card title="Buy inputs at a dealer">
+          <Card title={t.buy}>
             {expired ? (
-              <Notice tone="warn">This season&apos;s line has expired. Purchases are closed until a new line is opened.</Notice>
+              <Notice tone="warn">{t.expired}</Notice>
             ) : (
               <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Dealer address" value={dealer} onChange={setDealer} placeholder="G…" mono />
-                <Field label={`Amount (${TOKEN_CODE})`} value={amount} onChange={setAmount} placeholder="50" />
+                {params.get("dealer") && dealer === params.get("dealer") && (
+                  <div className="md:col-span-2">
+                    <Notice>{t.fromLink}</Notice>
+                  </div>
+                )}
+                <Field label={t.dealer} value={dealer} onChange={setDealer} placeholder="G…" mono />
+                <Field label={`${t.amount} (${TOKEN_CODE})`} value={amount} onChange={setAmount} placeholder="50" />
                 <div className="md:col-span-2">
                   <Field
-                    label="Receipt"
+                    label={t.receipt}
                     value={receipt}
                     onChange={setReceipt}
-                    placeholder="Receipt 0042 — 2 bags NPK 50kg, 1 bag urea"
-                    hint="Only a SHA-256 hash of this text is stored on-chain, as proof of the purchase."
+                    placeholder={t.receiptExample}
+                    hint={t.receiptHint}
                   />
                 </div>
                 <div className="md:col-span-2">
                   {dealerValid && approved.data === false && (
-                    <p className="mb-2 text-sm text-red-700">This address is not an approved dealer.</p>
+                    <p className="mb-2 text-sm text-red-700">{t.notDealer}</p>
                   )}
                   {signer && (
                     <TxButton
-                      label="Pay dealer from my credit"
+                      label={t.pay}
                       disabled={!dealerValid || approved.data !== true || units === null || units <= 0n || receipt.trim() === ""}
                       run={async () => tc.voucher.redeem(signer, dealer, units ?? 0n, await invoiceHash(receipt))}
                       onDone={() => {
@@ -126,15 +141,15 @@ export default function FarmerPage(): ReactNode {
           </Card>
 
           {sum && sum.debt > 0n && signer && address && (
-            <Card title="Repay early">
+            <Card title={t.repayEarly}>
               <p className="mb-3 text-sm text-ink/70">
-                Optional. Your debt is taken from your harvest sale anyway, but you can pay some or all of it now.
+                {t.repayEarlyText}
               </p>
               <div className="grid gap-3 md:grid-cols-2">
-                <Field label={`Repay (${TOKEN_CODE})`} value={repay} onChange={setRepay} placeholder="25" />
+                <Field label={`${t.repay} (${TOKEN_CODE})`} value={repay} onChange={setRepay} placeholder="25" />
                 <div className="flex items-end">
                   <TxButton
-                    label="Repay from my wallet"
+                    label={t.repayButton}
                     disabled={
                       repayUnits === null ||
                       repayUnits <= 0n ||
@@ -155,9 +170,9 @@ export default function FarmerPage(): ReactNode {
 
       {history.data && (
         <div className="grid gap-4 md:grid-cols-2">
-          <Card title="Purchases">
+          <Card title={t.purchases}>
             {history.data.redemptions.length === 0 ? (
-              <EmptyState>No purchases yet.</EmptyState>
+              <EmptyState>{t.noPurchases}</EmptyState>
             ) : (
               <ul className="divide-y divide-soil/10 text-sm">
                 {history.data.redemptions.map((r) => (
@@ -171,23 +186,23 @@ export default function FarmerPage(): ReactNode {
               </ul>
             )}
           </Card>
-          <Card title="Harvest payments">
+          <Card title={t.payments}>
             {history.data.payouts.length === 0 ? (
-              <EmptyState>No harvest payments yet.</EmptyState>
+              <EmptyState>{t.noPayments}</EmptyState>
             ) : (
               <ul className="divide-y divide-soil/10 text-sm">
                 {history.data.payouts.map((p) => (
                   <li key={p.event_id} className="flex flex-col py-2">
                     <span className="flex justify-between">
                       <Link className="underline" href={`/lot/?id=${p.lot_id}`}>
-                        Lot {p.lot_id}
+                        {t.lot} {p.lot_id}
                       </Link>
                       <span>
-                        received <Amount value={p.paid} />
+                        {t.received} <Amount value={p.paid} />
                       </span>
                     </span>
                     <span className="text-xs text-ink/50">
-                      sold <Amount value={p.gross} /> · levy <Amount value={p.levy} /> · repaid <Amount value={p.repaid} />
+                      {t.sold} <Amount value={p.gross} /> · {t.levy} <Amount value={p.levy} /> · {t.repaid} <Amount value={p.repaid} />
                     </span>
                   </li>
                 ))}
@@ -197,5 +212,13 @@ export default function FarmerPage(): ReactNode {
         </div>
       )}
     </div>
+  );
+}
+
+export default function FarmerPage(): ReactNode {
+  return (
+    <Suspense fallback={null}>
+      <FarmerView />
+    </Suspense>
   );
 }

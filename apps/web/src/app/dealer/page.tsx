@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Address } from "@/components/Address";
 import { Amount } from "@/components/Amount";
+import { DealerQr } from "@/components/DealerQr";
 import { EmptyState, Notice } from "@/components/EmptyState";
 import { Card, StatCard } from "@/components/StatCard";
 import { TrustlineGate } from "@/components/TrustlineGate";
@@ -47,6 +48,7 @@ export default function DealerPage(): ReactNode {
               {sales.data ? <Amount value={total} /> : "—"}
             </StatCard>
           </div>
+          {approved.data && <DealerQr dealer={address} />}
           <Card title="Credit sales">
             {!tc.indexer || sales.data === null ? (
               <EmptyState>
